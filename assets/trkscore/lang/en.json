@@ -135,5 +135,12 @@
   "setting-allows-number": "Possible: a number",
   "setting-allows-number-min": "Possible: a number from {0} on",
   "setting-allows-number-range": "Possible: a number from {0} to {1}",
-  "setting-which": "More than one setting has this name. Take one of these: {0}"
+  "setting-which": "More than one setting has this name. Take one of these: {0}",
+  "changes-by": "changed by {0}:",
+  "changes-server": "changed by the server:",
+  "changes-more": "and {0} more",
+  "debug-protected": "Until then you lose no health, hunger or thirst.",
+  "debug-changes": "chat message about changes by an admin",
+  "debug-changes-done": "The message is in the chat. Nothing was changed.",
+  "setting-ChangeMessage": "Who sees in the chat what an admin changes in a TRKS mod: all, admins or off"
 }

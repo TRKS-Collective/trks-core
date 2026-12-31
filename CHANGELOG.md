@@ -9,5 +9,7 @@ The first version. TRKS Core is the shared base of all TRKS mods and adds nothin
 - New: `trkscore.json` holds the settings for messages and updates, once for all TRKS mods. At the first start your old values are taken over.
 - New: `/op-trks updates on` and `off` switch the search for updates.
 - New: `/op-trks reload core` reads the settings again without a restart.
+- New: when an admin changes something in a TRKS mod, a message in the chat says who changed what. `ChangeMessage` in `trkscore.json` decides who sees it: `all`, `admins` or `off`.
+- New: the admin who switches on the test mode with `/op-trks debug on` loses no health, hunger or thirst until it is off again. That includes the thirst of the mod Hydrate or Diedrate.
 - New: other mods can use commands, texts, settings, safe teleports and more. The guide is on GitHub.
 - TRKS mods from before TRKS Core keep running next to it.

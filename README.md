@@ -67,7 +67,7 @@ TRKS mods from before TRKS Core keep running next to it.
 | `/op-trks updates {on\|off}` | Admins | Switches the search for updates for all TRKS mods. |
 | `/op-trks {mod} {setting} {value}` | Admins | Changes a setting of a mod, for example `/op-trks essentials MaxHomes 3`. Without a setting it lists all of them. |
 | `/op-trks reload {mod}` | Admins | Reads the settings file of a mod again, for example `core` or `stacks`. |
-| `/op-trks debug {on\|off\|test}` | Admins | Test mode: `popup`, `chat`, `console` and `check` show messages on demand. Samples are marked with `[Test]` and nothing is saved. |
+| `/op-trks debug {on\|off\|test}` | Admins | Test mode: `popup`, `chat`, `changes`, `console` and `check` show messages on demand. Samples are marked with `[Test]` and nothing is saved. Whoever switches it on loses no health, hunger or thirst until it is off or they leave. |
 | `/trks-core` | Everyone | Lists the commands of TRKS Core you may use. |
 
 Admins are players with the `controlserver` privilege. The commands under `/op-trks` also work in the server console. If you have TRKS Core in your own game, every command also works with a dot, `.home` is the same as `/home`.
@@ -84,7 +84,8 @@ Admins can also change them in the game, without touching the file: `/op-trks co
   "UpdateCheck": true,
   "ConsoleReport": true,
   "ConsoleLogo": "auto",
-  "UpdatePopup": "admins"
+  "UpdatePopup": "admins",
+  "ChangeMessage": "all"
 }
 ```
 
@@ -95,6 +96,7 @@ Admins can also change them in the game, without touching the file: `/op-trks co
 | `ConsoleReport` | `true` | Shows the start message in the console of a dedicated server. Needs a restart. |
 | `ConsoleLogo` | `auto` | The logo in it. `auto` uses simple characters if the console cannot show the real one, `full` and `plain` force one of them, `off` leaves the logo out. Needs a restart. |
 | `UpdatePopup` | `admins` | Who sees the popup in the game when there is an update: `admins`, `all` or `off`. Needs `UpdateCheck`. |
+| `ChangeMessage` | `all` | Who sees a chat message when an admin changes something in a TRKS mod: `all`, `admins` or `off`. Several changes in a row become one message. The settings of TRKS Core itself are not told. |
 
 At the first start TRKS Core takes these values over from the files of your TRKS mods. If one of them had something switched off, it stays off for all.
 

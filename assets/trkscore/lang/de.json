@@ -135,5 +135,12 @@
   "setting-allows-number": "Möglich: eine Zahl",
   "setting-allows-number-min": "Möglich: eine Zahl ab {0}",
   "setting-allows-number-range": "Möglich: eine Zahl von {0} bis {1}",
-  "setting-which": "Diesen Namen haben mehrere Einstellungen. Nimm eine davon: {0}"
+  "setting-which": "Diesen Namen haben mehrere Einstellungen. Nimm eine davon: {0}",
+  "changes-by": "geändert von {0}:",
+  "changes-server": "geändert vom Server:",
+  "changes-more": "und {0} weitere",
+  "debug-protected": "Solange verlierst du kein Leben, keinen Hunger und keinen Durst.",
+  "debug-changes": "Chatmeldung über Änderungen durch einen Admin",
+  "debug-changes-done": "Die Meldung steht im Chat. Es wurde nichts geändert.",
+  "setting-ChangeMessage": "Wer im Chat sieht, was ein Admin an einer TRKS-Mod ändert: all, admins oder off"
 }

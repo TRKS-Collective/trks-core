@@ -64,6 +64,7 @@ int radius = settings.Current.Radius;
 
 - `Current` stays the same object after a reload, only its values change. You can hand it on.
 - `Save()` writes changes that were made in the game. It returns `false` if the file has a mistake.
+- `Changed` runs after a reload or a command with the settings whose new values count now.
 - `Reloaded` runs after every reload with the changed settings, and can add a line to the answer.
 - Add a text `setting-{name}` for each value, with the section in front, as in `setting-Homes.MaxHomes`. It explains the setting to admins.
 - After `ModCommands.UseSettings` admins change numbers, words and switches with `/op-trks {name} {setting} {value}`. Lists only change in the file.
@@ -88,6 +89,7 @@ commands.UseSettings(settings);         // "/op-trks mymod Radius 12" and "/op-t
 - Take your mod id as the main command. Names with `trks-` belong to the TRKS mods.
 - `/mymod` and `/help mymod` list all commands the player may use. For that they need these texts: `help-description`, and `help-{short name}` and `syntax-{short name}` for each command. `syntax-` holds the arguments, such as `{name}`, and can be empty.
 - `AddAdmin(area, words)` adds `/op-trks {area}`, with the texts `help-op-{area}` and `syntax-op-{area}`. It returns `null` if the command is not available.
+- Players read in the chat when an admin changes a setting this way, see [ChangeMessage](#messages-about-changes-changemessage). `UseSettings(settings, tellPlayers: false)` leaves that out.
 - The last argument of `Add` can offer words for the completion with `Tab`, which needs TRKS Essentials.
 
 ## Test mode: `DebugCommand`
@@ -102,6 +104,30 @@ DebugCommand.Add(api, Texts, "greeting", "debug-greeting", (player, language) =>
     return (true, Texts.In(language, "debug-greeting-done"));
 });
 ```
+
+## Names in the chat: `ChatNames`
+
+Adds a colour or something in brackets to the names of players in the chat, as in `Alva [Wolves]: Hello`. Core puts the line together, so several mods can do it at the same time. Players see it without any mod.
+
+```csharp
+ChatNames.AddNameColor(api, (player, group) => IsVip(player) ? "#ffc83d" : null);
+ChatNames.AddTag(api, (player, group) => TeamOf(player) is { } team ? new ChatTag(team.Name, "#22c8ff") : null);
+```
+
+- `group` is the id of the chat group, so you can leave something out in the chat of a team.
+- Both run for every message, so they should be fast.
+- The game has colours for its team and supporters, and those stay. If two mods have a colour for the same player, the first one counts.
+- `ChatNames.Sample` makes such a line for a test.
+
+## Messages about changes: `ChangeMessage`
+
+Tells the players in the chat what an admin changed. Settings from `UseSettings` do it by themselves, so you only need this for other things that admins change.
+
+```csharp
+ChangeMessage.Add(api, Mod.Info, "arena", language => Texts.In(language, "arena-moved"), admin);
+```
+
+Changes that follow each other within three seconds become one message. With the same key only the last one counts. The setting `ChangeMessage` of TRKS Core decides who sees it.
 
 ## Teleport: `SafeTeleport` and `SafePlaceFinder`
 

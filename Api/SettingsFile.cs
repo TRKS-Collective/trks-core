@@ -79,6 +79,9 @@ public interface ISettingsFile
 
     /// <summary>Reads the file again. The text is the answer for the admin.</summary>
     (bool Success, string Text) Reload(string language);
+
+    /// <summary>Runs after a reload or a command with the settings whose new values count now.</summary>
+    event Action<IReadOnlyList<Setting>>? Changed;
 }
 
 /// <summary>
@@ -137,6 +140,8 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
     /// Can return one more line for the answer, or null.
     /// </summary>
     public System.Func<string, IReadOnlyList<string>, string?>? Reloaded { get; set; }
+
+    public event Action<IReadOnlyList<Setting>>? Changed;
 
     public object? Get(Setting setting) => Value(Current, setting.Path);
 
@@ -202,7 +207,7 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
         }
         IsReadable = true;
 
-        var changed = new List<string>();
+        var changed = new List<Setting>();
         var changedTexts = new List<string>();
         var waitingTexts = new List<string>();
         waiting.Clear();
@@ -217,7 +222,7 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
                 continue;
             }
             SetValue(Current, setting.Path, value);
-            changed.Add(setting.Path);
+            changed.Add(setting);
             changedTexts.Add(Describe(setting.Path, value));
         }
         logger.Notification("Settings read again. Changed: {0}. Need a restart: {1}.", ListOf(changedTexts), ListOf(waitingTexts));
@@ -226,7 +231,8 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
         if (changedTexts.Count > 0) lines.Add(CoreText.In(language, "reload-changed", ListOf(changedTexts)));
         if (waitingTexts.Count > 0) lines.Add(CoreText.In(language, "reload-restart", ListOf(waitingTexts)));
         if (lines.Count == 0) lines.Add(CoreText.In(language, "reload-same"));
-        if (Reloaded?.Invoke(language, changed) is { } more) lines.Add(more);
+        if (Reloaded?.Invoke(language, changed.Select(setting => setting.Path).ToList()) is { } more) lines.Add(more);
+        if (changed.Count > 0) Changed?.Invoke(changed);
         return (true, string.Join('\n', lines));
     }
 

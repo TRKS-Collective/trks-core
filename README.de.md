@@ -67,7 +67,7 @@ TRKS-Mods aus der Zeit vor TRKS Core laufen daneben weiter.
 | `/op-trks updates {on\|off}` | Admins | Schaltet die Suche nach Updates für alle TRKS-Mods ein oder aus. |
 | `/op-trks {Mod} {Einstellung} {Wert}` | Admins | Ändert eine Einstellung einer Mod, zum Beispiel `/op-trks essentials MaxHomes 3`. Ohne Einstellung zeigt der Befehl alle. |
 | `/op-trks reload {mod}` | Admins | Liest die Einstellungen einer Mod neu ein, zum Beispiel `core` oder `stacks`. |
-| `/op-trks debug {on\|off\|test}` | Admins | Testmodus: `popup`, `chat`, `console` und `check` zeigen Meldungen zur Probe. Beispiele sind mit `[Test]` markiert, und nichts wird gespeichert. |
+| `/op-trks debug {on\|off\|test}` | Admins | Testmodus: `popup`, `chat`, `changes`, `console` und `check` zeigen Meldungen zur Probe. Beispiele sind mit `[Test]` markiert, und nichts wird gespeichert. Wer ihn einschaltet, verliert kein Leben, keinen Hunger und keinen Durst, bis er aus ist oder man den Server verlässt. |
 | `/trks-core` | Alle | Zeigt die Befehle von TRKS Core, die du nutzen darfst. |
 
 Admins sind Spieler mit dem Recht `controlserver`. Die Befehle unter `/op-trks` gehen auch in der Server-Konsole. Hast du TRKS Core in deinem eigenen Spiel, geht jeder Befehl auch mit Punkt, `.home` ist dasselbe wie `/home`.
@@ -84,7 +84,8 @@ Admins können sie auch im Spiel ändern, ohne die Datei anzufassen: `/op-trks c
   "UpdateCheck": true,
   "ConsoleReport": true,
   "ConsoleLogo": "auto",
-  "UpdatePopup": "admins"
+  "UpdatePopup": "admins",
+  "ChangeMessage": "all"
 }
 ```
 
@@ -95,6 +96,7 @@ Admins können sie auch im Spiel ändern, ohne die Datei anzufassen: `/op-trks c
 | `ConsoleReport` | `true` | Zeigt die Startmeldung in der Konsole eines eigenständigen Servers. Braucht einen Neustart. |
 | `ConsoleLogo` | `auto` | Das Logo darin. `auto` nimmt einfache Zeichen, wenn die Konsole das echte nicht zeigen kann, `full` und `plain` erzwingen eins davon, `off` lässt das Logo weg. Braucht einen Neustart. |
 | `UpdatePopup` | `admins` | Wer das Popup im Spiel sieht, wenn es ein Update gibt: `admins`, `all` (alle) oder `off` (niemand). Braucht `UpdateCheck`. |
+| `ChangeMessage` | `all` | Wer eine Chatmeldung sieht, wenn ein Admin etwas an einer TRKS-Mod ändert: `all` (alle), `admins` oder `off` (niemand). Mehrere Änderungen kurz hintereinander werden eine Meldung. Die Einstellungen von TRKS Core selbst werden nicht gemeldet. |
 
 Beim ersten Start übernimmt TRKS Core diese Werte aus den Dateien deiner TRKS-Mods. War etwas in einer davon ausgeschaltet, bleibt es für alle aus.
 

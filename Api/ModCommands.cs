@@ -127,14 +127,25 @@ public class ModCommands
     /// which settings there are. The texts setting-{path} describe them.
     /// Call it after AddAdmin, so commands of the mod with the same name come first.
     /// </summary>
-    public void UseSettings(ISettingsFile settings)
+    /// <param name="tellPlayers">Tells the players in the chat what changed, see ChangeMessage. False if the mod does it itself.</param>
+    public void UseSettings(ISettingsFile settings, bool tellPlayers = true)
     {
+        if (tellPlayers) settings.Changed += changed => TellPlayers(settings, changed);
         SettingsList.Add(api, Info.ModID!, settings, Texts);
         if (!settings.IsReadable) ConsoleReport.AddNotes(api, Info.ModID!, language => [new(ConsoleReport.Warning, CoreText.In(language, "console-config", settings.FileName))]);
         if (SettingsCommand.Add(this, settings)) adminHelp.Add(new(Name, SettingsCommand.Syntax, language => CoreText.In(language, "help-op-settings")));
         bool isAvailable = ReloadCommand.Add(api, Name, settings.Reload);
         if (!isAvailable || adminHelp.Exists(line => line.Area == ReloadCommand.Area)) return; // Core already lists it.
         adminHelp.Add(new($"{ReloadCommand.Area} {Name}", _ => "", language => CoreText.In(language, "help-op-reload")));
+    }
+
+    private void TellPlayers(ISettingsFile settings, IReadOnlyList<Setting> changed)
+    {
+        foreach (var setting in changed)
+        {
+            string value = SettingValue.Show(settings.Get(setting));
+            ChangeMessage.Add(api, Info, setting.Path, language => ChangeMessage.Describe(Texts, language, setting.Path, value));
+        }
     }
 
     /// <summary>The part of the main command with this name.</summary>
