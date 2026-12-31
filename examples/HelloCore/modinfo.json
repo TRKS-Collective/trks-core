@@ -1,0 +1,14 @@
+{
+  "type": "code",
+  "modid": "hellocore",
+  "name": "Hello Core",
+  "authors": ["Your name"],
+  "description": "Example for the API of TRKS Core.",
+  "version": "1.0.0",
+  "side": "Server",
+  "requiredOnClient": false,
+  "dependencies": {
+    "game": "1.23.0-pre.5",
+    "trkscore": "0.1.0"
+  }
+}

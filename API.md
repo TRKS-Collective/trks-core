@@ -1,0 +1,134 @@
+# The API of TRKS Core
+
+With this API your mod gets commands with help, settings, texts in the language of each player and more. A complete small mod is in [`examples/HelloCore`](examples/HelloCore), free to copy under the MIT license.
+
+- **What counts as API:** everything public in the namespace `TrksCore.Api`. `TrksCore.Internal` is for the TRKS mods only and changes without notice.
+- **What you can rely on:** new versions only add to the API. Nothing is removed or renamed.
+- **What is allowed:** see the [license](LICENSE.md). In short: use it, but do not put `TrksCore.dll` into your own zip.
+- **Side:** `RowList` runs on the client, everything else on the server. `ModTexts.Local` and `ModTexts.In` work on both.
+
+## Set up your mod
+
+1. Name TRKS Core in your `modinfo.json`, with the lowest version that has what you use. The game only knows minimum versions.
+
+```json
+"dependencies": {
+  "game": "1.23.0-pre.5",
+  "trkscore": "0.1.0"
+}
+```
+
+2. Unpack the zip of TRKS Core and reference its dll. `Private` keeps it out of your own mod.
+
+```xml
+<Reference Include="TrksCore">
+  <HintPath>path/to/trkscore/TrksCore.dll</HintPath>
+  <Private>false</Private>
+</Reference>
+```
+
+3. Tell your players to install TRKS Core, and link to [our page](https://github.com/TRKS-Collective/trks-core/releases). Without it the game leaves your mod out.
+
+TRKS Core is ready before other mods start, as long as your `ExecuteOrder` is not below 0.
+
+## Texts: `ModTexts`
+
+Reads your language files in `assets/{modid}/lang`.
+
+```csharp
+private static readonly ModTexts Texts = new("mymod");
+
+Texts.Tell(player, "welcome", player.PlayerName); // into the chat, in the language of the player
+string text = Texts.For(player, "welcome", player.PlayerName);
+string console = Texts.Local("started");          // in the language of the server
+string answer = Texts.In(ModTexts.LanguageOf(args.Caller), "done"); // for commands that also work in the console
+```
+
+## Settings: `SettingsFile<T>`
+
+Your settings as a file in `ModConfig`. A file with a mistake is never overwritten, the defaults count until it is repaired.
+
+```csharp
+public class MyConfig
+{
+    public int Radius { get; set; } = 8;
+
+    [NeedsRestart] // a reload tells the admin that this one needs a restart
+    public bool Greet { get; set; } = true;
+}
+
+var settings = new SettingsFile<MyConfig>(api, Mod.Logger, "mymod.json");
+int radius = settings.Current.Radius;
+```
+
+- `Current` stays the same object after a reload, only its values change. You can hand it on.
+- `Save()` writes changes that were made in the game. It returns `false` if the file has a mistake.
+- `Reloaded` runs after every reload with the changed settings, and can add a line to the answer.
+- Add a text `setting-{name}` for each value. A settings window in a later version will show it.
+
+## Commands: `ModCommands`
+
+One main command for your mod, and short names for its parts. If another mod already has a short name, only that one is missing and the long one still works.
+
+```csharp
+var commands = new ModCommands(api, Mod, Texts, main: "mymod", name: "mymod");
+
+commands.Add("spawn", "myspawn")        // "/mymod spawn" and "/myspawn"
+    .WithDescription(Texts.Local("help-myspawn"))
+    .RequiresPrivilege(Privilege.chat)  // always set one
+    .RequiresPlayer()
+    .HandleWith(OnSpawn);
+
+commands.UseSettings(settings);         // "/op-trks reload mymod"
+```
+
+- Take your mod id as the main command. Names with `trks-` belong to the TRKS mods.
+- `/mymod` and `/help mymod` list all commands the player may use. For that they need these texts: `help-description`, and `help-{short name}` and `syntax-{short name}` for each command. `syntax-` holds the arguments, such as `{name}`, and can be empty.
+- `AddAdmin(area, words)` adds `/op-trks {area}`, with the texts `help-op-{area}` and `syntax-op-{area}`. It returns `null` if the command is not available.
+- The last argument of `Add` can offer words for the completion with `Tab`, which needs TRKS Essentials.
+
+## Test mode: `DebugCommand`
+
+Lets admins try something on demand with `/op-trks debug {name}`. Only show samples, never change or save anything.
+
+```csharp
+DebugCommand.Add(api, Texts, "greeting", "debug-greeting", (player, language) =>
+{
+    // player is null in the server console, Receivers then returns all admins in the game.
+    foreach (var receiver in DebugCommand.Receivers(api, player)) ShowSample(receiver);
+    return (true, Texts.In(language, "debug-greeting-done"));
+});
+```
+
+## Teleport: `SafeTeleport` and `SafePlaceFinder`
+
+Brings players to a target, but never into lava, water, fire or walls. If the target is not safe, it takes the nearest safe place within the radius.
+
+```csharp
+var teleport = new SafeTeleport(api);
+teleport.Start(player, target, radius: 8, result =>
+{
+    if (result == TeleportResult.NoSafePlace) Texts.Tell(player, "no-safe-place");
+});
+```
+
+Right before a player is moved, the event bus of the game sends `SafeTeleport.TeleportingEvent` with the uid of the player. `SafePlaceFinder` only looks for the place.
+
+## Players: `PlayerGroups` and `ClientMods`
+
+```csharp
+foreach (var group in PlayerGroups.Of(api, player)) { }
+foreach (var member in PlayerGroups.MembersOf(api, groupId)) { } // also the ones that are offline
+
+if (!ClientMods.Has(api, player, "mymod")) Texts.Tell(player, "needs-client-mod");
+```
+
+`ClientMods` knows TRKS Core and all mods that name it as a dependency. The answer is there as soon as the player has finished loading.
+
+## Windows: `RowList`
+
+A scrollable list for your own `GuiDialog` that stays fast with thousands of lines. Fill it with `SetRows`, read `Selected` or `AllSelected`, and set `ScrollOffset` from your scrollbar.
+
+## Questions
+
+The quickest way to reach us is our [Discord](https://discord.gg/jAdVBVCfq). If something is missing in the API, tell us there or open an [issue](https://github.com/TRKS-Collective/trks-core/issues).
