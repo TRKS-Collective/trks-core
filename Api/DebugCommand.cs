@@ -15,6 +15,7 @@ namespace TrksCore.Api;
 /// <summary>
 /// "/op-trks debug" lets admins try things on demand that otherwise need a new version or other players. It is off until an admin types
 /// "/op-trks debug on", and off again after a restart. All mods share the command and can add their own tests.
+/// Whoever switches it on loses no health, hunger or thirst until it is off or they leave.
 /// A test only shows samples that are marked as such. It must never change or save anything of the world, the players or the settings.
 /// </summary>
 public static class DebugCommand
@@ -33,12 +34,13 @@ public static class DebugCommand
     internal static void Register(ModCommands commands)
     {
         var api = commands.Api;
+        var testers = new TesterProtection(api, commands.Logger);
         if (commands.AddAdmin(Area, (player, arguments) => arguments.Length > 0 ? [] : Words(api, player.LanguageCode)) is not { } command) return;
         command
             .WithDescription(CoreText.In(Lang.CurrentLocale, "help-op-" + Area))
             .RequiresPrivilege(Privilege.controlserver)
             .WithArgs(api.ChatCommands.Parsers.OptionalWord("test"))
-            .HandleWith(args => Handle(api, commands.Logger, args));
+            .HandleWith(args => Handle(api, commands.Logger, testers, args));
     }
 
     /// <summary>Adds a test. If two mods bring the same one, the first counts.</summary>
@@ -65,22 +67,31 @@ public static class DebugCommand
     private static IEnumerable<KeyValuePair<string, string>> Words(ICoreServerAPI api, string language)
         => IsOn(api) ? Tests(api).Select(test => KeyValuePair.Create(test.Key, test.Value.Key(language))).Append(new(Off, "")) : [new(On, "")];
 
-    private static TextCommandResult Handle(ICoreServerAPI api, ILogger logger, TextCommandCallingArgs args)
+    private static TextCommandResult Handle(ICoreServerAPI api, ILogger logger, TesterProtection testers, TextCommandCallingArgs args)
     {
         string language = CoreText.LanguageOf(args.Caller);
         string Text(string key, params object[] values) => CoreText.In(language, "debug-" + key, values);
+        string State(string key) => testers.Contains(args.Caller.Player) ? $"{Text(key)} {Text("protected")}" : Text(key);
 
         string word = args.Parsers[0].IsMissing ? "" : (args[0] as string ?? "").Trim().ToLowerInvariant();
         if (word is On or Off)
         {
-            if (word == On) api.ObjectCache[StateKey] = true;
-            else api.ObjectCache.Remove(StateKey);
+            if (word == On)
+            {
+                api.ObjectCache[StateKey] = true;
+                testers.Start(args.Caller.Player);
+            }
+            else
+            {
+                api.ObjectCache.Remove(StateKey);
+                testers.StopAll();
+            }
             logger.Notification("{0} switched the test mode {1}.", args.Caller.GetName(), word);
-            return TextCommandResult.Success(word == On ? $"{Text("on")}\n{List(api, language)}" : Text("off"));
+            return TextCommandResult.Success(word == On ? $"{State("on")}\n{List(api, language)}" : Text("off"));
         }
 
         if (!IsOn(api)) return TextCommandResult.Error(Text("is-off"));
-        if (word == "") return TextCommandResult.Success($"{Text("is-on")}\n{List(api, language)}");
+        if (word == "") return TextCommandResult.Success($"{State("is-on")}\n{List(api, language)}");
         if (!Tests(api).TryGetValue(word, out var test)) return TextCommandResult.Error($"{Text("unknown")}\n{List(api, language)}");
         try
         {

@@ -36,8 +36,8 @@ public static class ReloadCommand
             .HandleWith(handler);
 
         commands.AddShortcut(OldCommand, $"{AdminCommands.Command} {Area}",
-            () => SetUp(commands.Api.ChatCommands.Create(OldCommand), ModCommands.Renamed(args => Run(mods, args), $"/{AdminCommands.Command} {Area}")), Words, isOptional: true);
-        if (commands.AddAdmin(Area, Words) is { } command) SetUp(command, args => Run(mods, args));
+            () => SetUp(commands.Api.ChatCommands.Create(OldCommand), ModCommands.Renamed(args => Run(commands.Api, mods, args), $"/{AdminCommands.Command} {Area}")), Words, isOptional: true);
+        if (commands.AddAdmin(Area, Words) is { } command) SetUp(command, args => Run(commands.Api, mods, args));
     }
 
     /// <param name="reload">Gets the language of the answer.</param>
@@ -51,10 +51,11 @@ public static class ReloadCommand
     private static SortedDictionary<string, System.Func<string, Answer>> Mods(ICoreServerAPI api)
         => ObjectCacheUtil.GetOrCreate(api, SharedKey, () => new SortedDictionary<string, System.Func<string, Answer>>(StringComparer.OrdinalIgnoreCase));
 
-    private static TextCommandResult Run(SortedDictionary<string, System.Func<string, Answer>> mods, TextCommandCallingArgs args)
+    private static TextCommandResult Run(ICoreServerAPI api, SortedDictionary<string, System.Func<string, Answer>> mods, TextCommandCallingArgs args)
     {
         string language = CoreText.LanguageOf(args.Caller);
         if (!mods.TryGetValue(args[0] as string ?? "", out var reload)) return TextCommandResult.Error(CoreText.In(language, "reload-which", string.Join(", ", mods.Keys)));
+        using var by = ChangeMessage.By(api, args.Caller);
         var (success, text) = reload(language);
         return success ? TextCommandResult.Success(text) : TextCommandResult.Error(text);
     }

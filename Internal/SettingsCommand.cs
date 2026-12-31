@@ -106,6 +106,7 @@ internal sealed class SettingsCommand
             return TextCommandResult.Error($"{CoreText.In(language, "setting-wrong", setting.Path)}\n{SettingValue.Allowed(commands.Api, language, setting)}");
         }
 
+        using var by = ChangeMessage.By(commands.Api, args.Caller);
         var (success, text) = file.Change(language, setting, value);
         if (!success) return TextCommandResult.Error(text);
         commands.Logger.Audit("{0} set {1} to {2}.", args.Caller.GetName(), setting.Path, SettingValue.Show(value));

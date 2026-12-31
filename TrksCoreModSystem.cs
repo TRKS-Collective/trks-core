@@ -20,6 +20,7 @@ public class TrksCoreModSystem : ModSystem
 
     private SettingsFile<CoreConfig>? settings;
     private UpdateSwitch? updates;
+    private ICoreServerAPI? serverApi;
 
     // Before all mods that use Core, so they find everything ready.
     public override double ExecuteOrder() => -1;
@@ -32,18 +33,21 @@ public class TrksCoreModSystem : ModSystem
 
     public override void StartServerSide(ICoreServerAPI api)
     {
+        serverApi = api;
         var config = settings!.Current;
         TrksMod.Register(api, Mod, Repository, ModDbPage);
         _ = new ConsoleReport(api, Mod.Logger, config);
         UpdatePopup.Start(api, config);
         ClientMods.Start(api);
+        ChatNames.Start(api, Mod.Logger);
+        Api.ChangeMessage.Start(api, config);
         updates = new UpdateSwitch(api, settings, new ModList(api, () => config.JoinMessage), Mod.Logger);
 
         var commands = new ModCommands(api, Mod, CoreText.Texts, "trks-core", Name);
         DebugCommand.Register(commands);
         ReloadCommand.Register(commands);
         updates.Register(commands);
-        commands.UseSettings(settings);
+        commands.UseSettings(settings, tellPlayers: false); // Only admins notice these.
         settings.Reloaded = (_, _) =>
         {
             updates.Apply();
@@ -61,5 +65,9 @@ public class TrksCoreModSystem : ModSystem
     /// <summary>For the chat completion in TRKS Essentials.</summary>
     public static DotCommands DotCommandsOf(ICoreClientAPI api) => ObjectCacheUtil.GetOrCreate(api, DotCommandsKey, () => new DotCommands(api));
 
-    public override void Dispose() => updates?.Dispose();
+    public override void Dispose()
+    {
+        updates?.Dispose();
+        if (serverApi != null) PlayerProtection.Stop(serverApi);
+    }
 }

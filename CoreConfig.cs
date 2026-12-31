@@ -22,4 +22,8 @@ public class CoreConfig
     /// <summary>Who sees a popup in the game when there is a new version: "admins", "all" or "off".</summary>
     [SettingChoices("admins", "all", "off")]
     public string UpdatePopup { get; set; } = "admins";
+
+    /// <summary>Who sees a chat message when an admin changes something in a TRKS mod: "all", "admins" or "off".</summary>
+    [SettingChoices("all", "admins", "off")]
+    public string ChangeMessage { get; set; } = "all";
 }
