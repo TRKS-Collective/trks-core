@@ -1,0 +1,12 @@
+{
+  "help-description": "Example for the API of TRKS Core",
+  "help-hellospawn": "Brings you safely to the spawn point",
+  "syntax-hellospawn": "",
+  "setting-Radius": "How far from the spawn point a safe place may be, in blocks",
+  "setting-GreetOnJoin": "Greet players when they join",
+  "greeting": "Hello {0}!",
+  "spawn-done": "Welcome to the spawn point.",
+  "spawn-failed": "There is no safe place near the spawn point.",
+  "debug-hello": "The greeting for new players",
+  "debug-hello-done": "Greeting sent."
+}

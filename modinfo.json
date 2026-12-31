@@ -1,0 +1,15 @@
+{
+  "type": "code",
+  "modid": "trkscore",
+  "name": "TRKS Core",
+  "authors": ["TRKS-Collective"],
+  "description": "The shared base of all TRKS mods. Adds nothing to the world by itself.",
+  "website": "https://github.com/TRKS-Collective/trks-core",
+  "version": "0.1.0",
+  "side": "Universal",
+  "requiredOnClient": false,
+  "requiredOnServer": false,
+  "dependencies": {
+    "game": "1.23.0-pre.5"
+  }
+}

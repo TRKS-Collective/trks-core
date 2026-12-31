@@ -1,0 +1,12 @@
+{
+  "help-description": "Beispiel für die API von TRKS Core",
+  "help-hellospawn": "Bringt dich sicher zum Startpunkt",
+  "syntax-hellospawn": "",
+  "setting-Radius": "Wie weit ein sicherer Platz vom Startpunkt entfernt sein darf, in Blöcken",
+  "setting-GreetOnJoin": "Spieler beim Beitreten begrüßen",
+  "greeting": "Hallo {0}!",
+  "spawn-done": "Willkommen am Startpunkt.",
+  "spawn-failed": "In der Nähe des Startpunkts gibt es keinen sicheren Platz.",
+  "debug-hello": "Die Begrüßung für neue Spieler",
+  "debug-hello-done": "Begrüßung geschickt."
+}
