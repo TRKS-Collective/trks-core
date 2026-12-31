@@ -65,6 +65,7 @@ TRKS-Mods aus der Zeit vor TRKS Core laufen daneben weiter.
 |---|---|---|
 | `/op-trks` | Admins | Listet die Admin-Befehle aller TRKS-Mods auf. |
 | `/op-trks updates {on\|off}` | Admins | Schaltet die Suche nach Updates für alle TRKS-Mods ein oder aus. |
+| `/op-trks {Mod} {Einstellung} {Wert}` | Admins | Ändert eine Einstellung einer Mod, zum Beispiel `/op-trks essentials MaxHomes 3`. Ohne Einstellung zeigt der Befehl alle. |
 | `/op-trks reload {mod}` | Admins | Liest die Einstellungen einer Mod neu ein, zum Beispiel `core` oder `stacks`. |
 | `/op-trks debug {on\|off\|test}` | Admins | Testmodus: `popup`, `chat`, `console` und `check` zeigen Meldungen zur Probe. Beispiele sind mit `[Test]` markiert, und nichts wird gespeichert. |
 | `/trks-core` | Alle | Zeigt die Befehle von TRKS Core, die du nutzen darfst. |
@@ -74,6 +75,8 @@ Admins sind Spieler mit dem Recht `controlserver`. Die Befehle unter `/op-trks` 
 ## <img src="docs/icons/settings.svg" width="24" height="24" align="top" alt=""> Einstellungen
 
 Die Datei ist `ModConfig/trkscore.json` im Datenordner. Nach einer Änderung gibst du `/op-trks reload core` ein. Hat die Datei einen Fehler, gelten die alten Einstellungen weiter und die Antwort sagt, was nicht stimmt.
+
+Admins können sie auch im Spiel ändern, ohne die Datei anzufassen: `/op-trks core UpdatePopup all`. Das wird gespeichert und gilt sofort. Braucht eine Einstellung einen Neustart, sagt es die Antwort. `/op-trks core` zeigt alle Einstellungen mit ihren Werten, und nur mit dem Namen siehst du, was erlaubt ist.
 
 ```json
 {

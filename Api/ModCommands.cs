@@ -123,13 +123,15 @@ public class ModCommands
     }
 
     /// <summary>
-    /// Lets admins read the file again with "/op-trks reload {name}", tells them in the start message if it has a mistake, and tells Core
-    /// which settings there are. The texts setting-{path} describe them, for the settings window of a later version.
+    /// Lets admins change every setting with "/op-trks {name} {setting} {value}" and read the file again with "/op-trks reload {name}", tells them in the start message if it has a mistake, and tells Core
+    /// which settings there are. The texts setting-{path} describe them.
+    /// Call it after AddAdmin, so commands of the mod with the same name come first.
     /// </summary>
     public void UseSettings(ISettingsFile settings)
     {
         SettingsList.Add(api, Info.ModID!, settings, Texts);
         if (!settings.IsReadable) ConsoleReport.AddNotes(api, Info.ModID!, language => [new(ConsoleReport.Warning, CoreText.In(language, "console-config", settings.FileName))]);
+        if (SettingsCommand.Add(this, settings)) adminHelp.Add(new(Name, SettingsCommand.Syntax, language => CoreText.In(language, "help-op-settings")));
         bool isAvailable = ReloadCommand.Add(api, Name, settings.Reload);
         if (!isAvailable || adminHelp.Exists(line => line.Area == ReloadCommand.Area)) return; // Core already lists it.
         adminHelp.Add(new($"{ReloadCommand.Area} {Name}", _ => "", language => CoreText.In(language, "help-op-reload")));

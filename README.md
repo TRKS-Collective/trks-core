@@ -65,6 +65,7 @@ TRKS mods from before TRKS Core keep running next to it.
 |---|---|---|
 | `/op-trks` | Admins | Lists the admin commands of all TRKS mods. |
 | `/op-trks updates {on\|off}` | Admins | Switches the search for updates for all TRKS mods. |
+| `/op-trks {mod} {setting} {value}` | Admins | Changes a setting of a mod, for example `/op-trks essentials MaxHomes 3`. Without a setting it lists all of them. |
 | `/op-trks reload {mod}` | Admins | Reads the settings file of a mod again, for example `core` or `stacks`. |
 | `/op-trks debug {on\|off\|test}` | Admins | Test mode: `popup`, `chat`, `console` and `check` show messages on demand. Samples are marked with `[Test]` and nothing is saved. |
 | `/trks-core` | Everyone | Lists the commands of TRKS Core you may use. |
@@ -74,6 +75,8 @@ Admins are players with the `controlserver` privilege. The commands under `/op-t
 ## <img src="docs/icons/settings.svg" width="24" height="24" align="top" alt=""> Settings
 
 The file is `ModConfig/trkscore.json` in the data folder. After changing it, type `/op-trks reload core`. If the file has a mistake, the old settings stay active and the answer says what is wrong.
+
+Admins can also change them in the game, without touching the file: `/op-trks core UpdatePopup all`. It is saved and counts right away. If a setting needs a restart, the answer says so. `/op-trks core` lists all settings with their values, and with only the name you see what a setting allows.
 
 ```json
 {

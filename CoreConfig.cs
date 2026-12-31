@@ -16,9 +16,10 @@ public class CoreConfig
     public bool ConsoleReport { get; set; } = true;
 
     /// <summary>The logo in it: "auto" takes simple characters if the console cannot show the real logo, "full" and "plain" force one of them, "off" leaves it out.</summary>
-    [NeedsRestart]
+    [NeedsRestart, SettingChoices("auto", "full", "plain", "off")]
     public string ConsoleLogo { get; set; } = "auto";
 
     /// <summary>Who sees a popup in the game when there is a new version: "admins", "all" or "off".</summary>
+    [SettingChoices("admins", "all", "off")]
     public string UpdatePopup { get; set; } = "admins";
 }
