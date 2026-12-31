@@ -8,6 +8,7 @@ namespace HelloCore;
 /// <summary>The settings in ModConfig/hellocore.json. Each value needs a text "setting-{name}".</summary>
 public class HelloConfig
 {
+    [SettingRange(1, 48)]
     public int Radius { get; set; } = 8;
 
     // Only read at the start, so a reload tells the admin that it needs a restart.

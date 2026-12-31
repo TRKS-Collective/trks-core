@@ -51,6 +51,7 @@ Your settings as a file in `ModConfig`. A file with a mistake is never overwritt
 ```csharp
 public class MyConfig
 {
+    [SettingRange(1, 48)] // what a command accepts, the end can be missing
     public int Radius { get; set; } = 8;
 
     [NeedsRestart] // a reload tells the admin that this one needs a restart
@@ -64,7 +65,9 @@ int radius = settings.Current.Radius;
 - `Current` stays the same object after a reload, only its values change. You can hand it on.
 - `Save()` writes changes that were made in the game. It returns `false` if the file has a mistake.
 - `Reloaded` runs after every reload with the changed settings, and can add a line to the answer.
-- Add a text `setting-{name}` for each value. A settings window in a later version will show it.
+- Add a text `setting-{name}` for each value, with the section in front, as in `setting-Homes.MaxHomes`. It explains the setting to admins.
+- After `ModCommands.UseSettings` admins change numbers, words and switches with `/op-trks {name} {setting} {value}`. Lists only change in the file.
+- `[SettingRange(min, max)]`, `[SettingChoices("a", "b")]` and `[SettingPrivilege]` say which values that command accepts. Values in the file are not checked, so your code should still handle odd ones.
 
 ## Commands: `ModCommands`
 
@@ -79,7 +82,7 @@ commands.Add("spawn", "myspawn")        // "/mymod spawn" and "/myspawn"
     .RequiresPlayer()
     .HandleWith(OnSpawn);
 
-commands.UseSettings(settings);         // "/op-trks reload mymod"
+commands.UseSettings(settings);         // "/op-trks mymod Radius 12" and "/op-trks reload mymod"
 ```
 
 - Take your mod id as the main command. Names with `trks-` belong to the TRKS mods.

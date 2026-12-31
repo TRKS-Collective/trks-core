@@ -51,14 +51,25 @@ public static class AdminCommands
         return command!.BeginSubCommand(area);
     }
 
-    /// <summary>Lets a part with subcommands list them if none or an unknown one follows. The list of the game has links without a slash.</summary>
+    internal static bool Has(ICoreServerAPI api, string area) => Areas(api).ContainsKey(area);
+
+    /// <summary>Adds more words for the completion to a part that is already there.</summary>
+    internal static void AddWords(ICoreServerAPI api, string area, Words more)
+    {
+        var (describe, words) = Areas(api)[area];
+        Areas(api)[area] = new(describe, (player, arguments) => words(player, arguments).Concat(more(player, arguments)));
+    }
+
+    /// <summary>Lets a part with subcommands list them and the settings of the mod if none or an unknown one follows. The list of the game has links without a slash.</summary>
     /// <param name="describe">Gets the language and the name of a subcommand.</param>
     public static void ListSubcommands(IChatCommand command, string area, System.Func<string, string, string> describe)
         => command.IgnoreAdditionalArgs().HandleWith(args =>
         {
             string language = CoreText.LanguageOf(args.Caller);
             var text = new StringBuilder(CommandHelp.Title($"/{Command} {area}"));
-            foreach (string name in command.AllSubcommands.Keys) text.Append(CommandHelp.Line($"{Command} {area} {name}", "", describe(language, name)));
+            var settings = SettingsCommand.Of(command);
+            foreach (string name in command.AllSubcommands.Keys.Where(name => settings?.Owns(name) != true)) text.Append(CommandHelp.Line($"{Command} {area} {name}", "", describe(language, name)));
+            settings?.Describe(text, language);
             return TextCommandResult.Success(CommandHelp.For(args.Caller, text.ToString()));
         });
 

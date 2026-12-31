@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using Newtonsoft.Json;
@@ -17,6 +16,26 @@ namespace TrksCore.Api;
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class NeedsRestartAttribute : Attribute;
 
+/// <summary>The smallest and largest number an admin can set with a command. Values in the file are not checked.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class SettingRangeAttribute(double min, double max = double.PositiveInfinity) : Attribute
+{
+    public double Min { get; } = min;
+
+    public double Max { get; } = max;
+}
+
+/// <summary>The words an admin can set with a command. Values in the file are not checked.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class SettingChoicesAttribute(params string[] choices) : Attribute
+{
+    public IReadOnlyList<string> Choices { get; } = choices;
+}
+
+/// <summary>For a setting with the name of a privilege. A command only takes one that exists on the server.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class SettingPrivilegeAttribute : Attribute;
+
 /// <summary>One value in a settings file.</summary>
 /// <param name="Path">The name in the file, with the sections in front, as in "Homes.MaxHomes".</param>
 /// <param name="Type">The type of the value.</param>
@@ -26,6 +45,16 @@ public sealed record Setting(string Path, Type Type, object? Default, bool Needs
 {
     /// <summary>The text in the language files of the mod that describes it.</summary>
     public string TextKey => "setting-" + Path;
+
+    /// <summary>The smallest number, see SettingRangeAttribute.</summary>
+    public double Min { get; init; } = double.NegativeInfinity;
+
+    public double Max { get; init; } = double.PositiveInfinity;
+
+    /// <summary>The only possible words, empty if there is no list.</summary>
+    public IReadOnlyList<string> Choices { get; init; } = [];
+
+    public bool IsPrivilege { get; init; }
 }
 
 /// <summary>What Core needs to know about the settings of a mod. Use SettingsFile.</summary>
@@ -41,6 +70,12 @@ public interface ISettingsFile
 
     /// <summary>The value that counts right now.</summary>
     object? Get(Setting setting);
+
+    /// <summary>True if the file has another value that counts after a restart.</summary>
+    bool IsWaiting(Setting setting, out object? next);
+
+    /// <summary>Writes one value into the file and reads it again. The value needs the type of the setting. The text is the answer for the admin.</summary>
+    (bool Success, string Text) Change(string language, Setting setting, object? value);
 
     /// <summary>Reads the file again. The text is the answer for the admin.</summary>
     (bool Success, string Text) Reload(string language);
@@ -105,6 +140,40 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
 
     public object? Get(Setting setting) => Value(Current, setting.Path);
 
+    public bool IsWaiting(Setting setting, out object? next) => waiting.TryGetValue(setting.Path, out next);
+
+    /// <summary>Changes one value in the file and takes it over like a reload, together with everything else an admin changed in the file.</summary>
+    public (bool Success, string Text) Change(string language, Setting setting, object? value)
+    {
+        T fresh;
+        try
+        {
+            fresh = Read();
+        }
+        catch (Exception)
+        {
+            return Reload(language); // Says what is wrong with the file.
+        }
+        if (IsSame(value, Value(fresh, setting.Path)) && IsSame(value, Get(setting))) return (true, CoreText.In(language, "setting-same", setting.Path, SettingValue.Show(value)));
+
+        SetValue(fresh, setting.Path, value);
+        try
+        {
+            api.StoreModConfig(new JsonObject(JObject.FromObject(fresh)), FileName);
+        }
+        catch (Exception e)
+        {
+            logger.Error("Could not save {0}, nothing was changed.", FileName);
+            logger.Error(e);
+            return (false, CoreText.In(language, "updates-not-saved", FileName));
+        }
+
+        // The file goes back to what already counts, so a reload finds nothing new.
+        bool isBack = IsSame(value, Get(setting));
+        var (success, text) = Reload(language);
+        return (success, isBack && success ? CoreText.In(language, "setting-back", setting.Path, SettingValue.Show(value)) : text);
+    }
+
     /// <summary>Writes the settings after a change in the game. Throws if the file cannot be written.</summary>
     /// <returns>False if the file has a mistake, which an admin has to repair first.</returns>
     public bool Save()
@@ -147,7 +216,7 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
                 waitingTexts.Add(Describe(setting.Path, value));
                 continue;
             }
-            SetValue(setting.Path, value);
+            SetValue(Current, setting.Path, value);
             changed.Add(setting.Path);
             changedTexts.Add(Describe(setting.Path, value));
         }
@@ -190,9 +259,19 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
         {
             string name = path + property.Name;
             object? value = property.GetValue(defaults);
-            if (!IsSection(property.PropertyType)) yield return new Setting(name, property.PropertyType, value, property.GetCustomAttribute<NeedsRestartAttribute>() != null);
+            if (!IsSection(property.PropertyType)) yield return Describe(property, name, value);
             else foreach (var setting in Find(property.PropertyType, value ?? Activator.CreateInstance(property.PropertyType)!, name + ".")) yield return setting;
         }
+    }
+
+    private static Setting Describe(PropertyInfo property, string path, object? value)
+    {
+        var setting = new Setting(path, property.PropertyType, value, property.GetCustomAttribute<NeedsRestartAttribute>() != null)
+        {
+            Choices = property.GetCustomAttribute<SettingChoicesAttribute>()?.Choices ?? [],
+            IsPrivilege = property.GetCustomAttribute<SettingPrivilegeAttribute>() != null
+        };
+        return property.GetCustomAttribute<SettingRangeAttribute>() is { } range ? setting with { Min = range.Min, Max = range.Max } : setting;
     }
 
     /// <summary>A section can be "null" in the file.</summary>
@@ -218,9 +297,9 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
         return property.GetValue(owner);
     }
 
-    private void SetValue(string path, object? value)
+    private static void SetValue(object settings, string path, object? value)
     {
-        var (owner, property) = Locate(Current, path);
+        var (owner, property) = Locate(settings, path);
         property.SetValue(owner, value);
     }
 
@@ -228,14 +307,7 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
     private static bool IsSame(object? one, object? other)
         => Equals(one, other) || one is IEnumerable && other is IEnumerable && JsonConvert.SerializeObject(one) == JsonConvert.SerializeObject(other);
 
-    private static string Describe(string path, object? value) => value switch
-    {
-        string text => $"{path} = {text}",
-        ICollection list => $"{path} ({list.Count})",
-        bool state => $"{path} = {(state ? "true" : "false")}",
-        null => $"{path} = null",
-        _ => $"{path} = {Convert.ToString(value, CultureInfo.InvariantCulture)}"
-    };
+    private static string Describe(string path, object? value) => value is ICollection ? $"{path} {SettingValue.Show(value)}" : $"{path} = {SettingValue.Show(value)}";
 
     private static string ListOf(List<string> settings) => settings.Count == 0 ? "-" : string.Join(", ", settings);
 }

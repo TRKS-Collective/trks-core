@@ -46,6 +46,12 @@ public static class CommandHelp
         return $"\r\n{Colored(Violet, "<strong>»</strong>")}{Colored(Orange, $"<strong> /{command}</strong>")}{(arguments == "" ? "" : Colored(Cyan, arguments + " "))} {description}";
     }
 
+    /// <summary>One line for a setting and its value.</summary>
+    internal static string ValueLine(string name, string value, string description)
+        => $"\r\n{Colored(Violet, "<strong>»</strong>")}{Colored(Orange, $"<strong> {name}</strong>")}{Colored(Cyan, $" = {value} ")} {description}";
+
+    internal static string LastLine(string text) => "\r\n" + Colored(Orange, text);
+
     /// <summary>The server console shows tags as text and cannot write braces.</summary>
     public static string For(Caller caller, string text)
         => caller.Player != null ? text : Regex.Replace(text, "<[^>]+>", "").Replace('{', '[').Replace('}', ']');
