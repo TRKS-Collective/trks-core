@@ -4,7 +4,10 @@
 
 - New: one window for all TRKS mods, with `Keypad 0` or `/trks`. It shows which TRKS mods run on the server and leads to their windows. You need TRKS Core in your own game for it.
 - New: admins change the settings of all TRKS mods in this window, with switches and fields instead of commands. Wrong values are refused, and it says if a restart is needed.
-- New: the windows of the TRKS mods get one shared look.
+- New: all windows of the TRKS mods share one look of soft leather, with tabs by topic, short names and an explanation for everything.
+- New: the windows of the game get this look too. That is only in your own game. Under "Just for you" in the TRKS window you switch it off or choose the colour: brown, dark or night blue.
+- New: `/help trks {mod}` works like `/help {mod}`.
+- Changed: `/op-trks {mod}` shows the own commands of a mod at the end, where you see them right away.
 
 ## 0.1.0
 
