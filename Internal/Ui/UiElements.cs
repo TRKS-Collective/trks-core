@@ -295,6 +295,8 @@ public sealed class UiTextInput : GuiElementTextInput
 {
     private readonly Action<string>? onDone, onTyped;
     private string known;
+    private LoadedTexture still;
+    private string? stillText;
 
     public UiTextInput(ICoreClientAPI capi, ElementBounds bounds, string value, Action<string>? onDone = null, Action<string>? onTyped = null)
         : base(capi, bounds, null, UiLook.Current.Text)
@@ -302,6 +304,7 @@ public sealed class UiTextInput : GuiElementTextInput
         this.onDone = onDone;
         this.onTyped = onTyped;
         known = value;
+        still = new LoadedTexture(capi);
     }
 
     /// <summary>Replaces the text, unless the player has typed something that is not finished yet.</summary>
@@ -330,6 +333,53 @@ public sealed class UiTextInput : GuiElementTextInput
         using (var glow = UiLook.Current.PaintFocus(highlightBounds.OuterWidth, highlightBounds.OuterHeight)) generateTexture(glow, ref highlightTexture);
         if (GetText() != known) SetValue(known);
         OnTextChanged = onTyped; // Not earlier, because the first text was not typed.
+    }
+
+    /// <summary>
+    /// The game cuts the text to the field alone and forgets that the field can lie in a part that scrolls. The text would then be seen
+    /// outside of the window, and everything after it would be cut to this field.
+    /// </summary>
+    public override void RenderInteractiveElements(float deltaTime)
+    {
+        if (!api.Render.ScissorStack.TryPeek(out var visible) || visible == null)
+        {
+            base.RenderInteractiveElements(deltaTime);
+            return;
+        }
+
+        double top = Bounds.renderY, bottom = top + Bounds.OuterHeight, visibleBottom = visible.renderY + visible.InnerHeight;
+        if (bottom <= visible.renderY || top >= visibleBottom) return;
+        if (top < visible.renderY || bottom > visibleBottom)
+        {
+            RenderStill();
+            return;
+        }
+        base.RenderInteractiveElements(deltaTime);
+        api.Render.PushScissor(visible);
+        api.Render.PopScissor(); // Puts the border of the scrolling part back.
+    }
+
+    // Only the text, for a field that is partly scrolled out of sight.
+    private void RenderStill()
+    {
+        string shown = GetText();
+        if (stillText != shown)
+        {
+            stillText = shown;
+            using var image = new ImageSurface(Format.Argb32, Math.Max(1, (int)Bounds.InnerWidth), Math.Max(1, (int)Bounds.InnerHeight));
+            using var context = genContext(image);
+            Font.SetupContext(context);
+            context.MoveTo(3, (int)((image.Height - context.FontExtents.Height) / 2 + context.FontExtents.Ascent));
+            context.ShowText(shown);
+            generateTexture(image, ref still);
+        }
+        api.Render.Render2DTexturePremultipliedAlpha(still.TextureId, (int)Bounds.renderX, (int)Bounds.renderY, still.Width, still.Height);
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        still.Dispose();
     }
 
     public override void OnFocusLost()
