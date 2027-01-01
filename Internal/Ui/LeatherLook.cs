@@ -12,8 +12,7 @@ namespace TrksCore.Internal.Ui;
 /// <param name="Field">The dark areas that text, slots and input fields lie in.</param>
 /// <param name="Thread">The lace around the edge and the thread of the seams.</param>
 /// <param name="Grain">How much of the leather's structure shows inside, from 0 to 1. The edge and the title show more of it.</param>
-/// <param name="IsLaced">True winds a lace around the edge. Otherwise it only has a seam.</param>
-public sealed record LeatherColors(string Edge, string Belt, string Inside, string Field, string Primary, string Thread, string Metal, double Grain, bool IsLaced);
+public sealed record LeatherColors(string Edge, string Belt, string Inside, string Field, string Primary, string Thread, string Metal, double Grain);
 
 /// <summary>
 /// The bag of somebody who travels at night: calm leather, a sewn edge, the title on a belt, and the paws of the wolf and the raccoon from
@@ -21,13 +20,14 @@ public sealed record LeatherColors(string Edge, string Belt, string Inside, stri
 /// </summary>
 public class LeatherLook(LeatherColors colors) : UiLook
 {
-    public static readonly LeatherColors Calm = new("38241a", "5d3e2a", "4b3426", "1d140f", "8c5226", "b08a5c", "a88a55", Grain: 0.16, IsLaced: true);
-    public static readonly LeatherColors Night = new("4a3020", "35251b", "1d1714", "120e0c", "7d4722", "a67f54", "b57a4a", Grain: 0.03, IsLaced: false);
+    public static readonly LeatherColors Brown = new("3b271c", "5d4030", "4b3629", "1f1611", "8a5429", "a48462", "a68a5c", Grain: 0.12);
+    public static readonly LeatherColors Black = new("3e2a1e", "35271e", "1f1916", "13100e", "7a4826", "937353", "a87850", Grain: 0.04);
+    public static readonly LeatherColors Night = new("3b2a21", "503a2e", "2a2c3d", "14151e", "86522b", "a08568", "8f8a8c", Grain: 0.1);
 
     /// <summary>How wide the leather around a window is, and how far the patches in its corners reach.</summary>
     public const double EdgeWidth = 9, PatchSize = 28;
 
-    private const double EdgeGrain = 0.55;
+    private const double EdgeGrain = 0.34;
 
     private static readonly AssetLocation Leather = new("trkscore", "gui/leather.png");
     private static readonly double[] Ivory = Hex("f3e8d6"), Sand = Hex("b3a28d"), Gold = Hex("e8b45c");
@@ -62,7 +62,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
     public void DrawBag(Context context, ICoreClientAPI api, double x, double y, double width, double height, double edge, bool hasTitle = true)
     {
         // The belt is a little wider than the bag.
-        double side = hasTitle ? S(3) : 0, round = S(hasTitle ? 9 : 5);
+        double side = hasTitle ? S(3) : 0, round = S(hasTitle ? 11 : 6);
         x += side;
         width -= 2 * side;
         DrawMaterial(context, api, x, y, width, height, round, leather, EdgeGrain);
@@ -73,8 +73,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
         // The edge lies higher and throws a shadow.
         for (int i = 0; i < 4; i++) Border(context, left + S(i), top + S(i), innerWidth - S(2 * i), innerHeight - S(2 * i), innerRound, S(1.3), new Color(0, 0, 0, 0.3 - 0.07 * i));
         Border(context, left - S(0.7), top - S(0.7), innerWidth + S(1.4), innerHeight + S(1.4), innerRound, S(1.2), Dark);
-        if (colors.IsLaced) DrawLace(context, x, y, width, height, edge);
-        else if (edge > S(6)) DrawSeam(context, () => Box(context, x + edge / 2, y + edge / 2, width - edge, height - edge, round - S(2)), 0.6);
+        DrawLace(context, x, y, width, height, edge);
         Border(context, x, y, width, height, round, S(1.2), Dark);
         if (!hasTitle || width < S(130) || height < S(90)) return;
         DrawPatch(context, api, x, y + height, 1, PressWolfPaw);
@@ -84,7 +83,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
     // A strip of raw leather that goes around the edge again and again, so it lies across it at an angle.
     private void DrawLace(Context context, double x, double y, double width, double height, double edge)
     {
-        double step = S(13), lean = edge * 0.55, from = edge * 0.02, to = edge * 0.9;
+        double step = S(15), lean = edge * 0.55, from = edge * 0.02, to = edge * 0.9;
         context.Save();
         context.LineCap = LineCap.Round;
         void Side(double length, System.Func<double, double, (double X, double Y)> place)
@@ -92,7 +91,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
             double free = edge * 1.4;
             int count = Math.Max(1, (int)((length - 2 * free) / step));
             double space = (length - 2 * free) / count;
-            foreach (var (shift, size, color) in new[] { (S(0.9), S(2.9), new Color(0, 0, 0, 0.45)), (0, S(2.2), Mix(thread, 0.66)), (-S(0.4), S(0.8), With(thread, 0.7)) })
+            foreach (var (shift, size, color) in new[] { (S(0.8), S(2.8), new Color(0, 0, 0, 0.3)), (0, S(2.4), Mix(thread, 0.6)), (-S(0.3), S(1), With(thread, 0.35)) })
             {
                 for (int i = 0; i < count; i++)
                 {
@@ -266,7 +265,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
             bottom = [bottom[0] * 0.7 + tint[0] * 0.3, bottom[1] * 0.7 + tint[1] * 0.3, bottom[2] * 0.7 + tint[2] * 0.3];
         }
         // On a dark window the rim has to be lighter than the title, or nobody sees where a slot ends.
-        double[] rimColor = colors.Grain < 0.1 ? leather : button;
+        double[] rimColor = colors.Grain < 0.1 ? [leather[0] * 1.35, leather[1] * 1.35, leather[2] * 1.35] : button;
         double rim = S(1.8);
         FillVertical(context, 0, 0, width, height, S(5), Mix(rimColor, 1.15), Mix(rimColor, 0.85));
         Border(context, 0, 0, width, height, S(5), S(0.9), Dark);

@@ -112,4 +112,7 @@ public class WindowSetting
 
     /// <summary>What a number counts, such as "seconds", or "".</summary>
     [ProtoMember(12)] public string Unit { get; set; } = "";
+
+    /// <summary>True if it was changed and only counts after a restart.</summary>
+    [ProtoMember(13)] public bool IsWaiting { get; set; }
 }

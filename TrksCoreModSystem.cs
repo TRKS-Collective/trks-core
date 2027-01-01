@@ -1,5 +1,6 @@
 using TrksCore.Api;
 using TrksCore.Internal;
+using TrksCore.Internal.Ui;
 using TrksCore.Internal.Window;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
@@ -22,6 +23,7 @@ public class TrksCoreModSystem : ModSystem
     private SettingsFile<CoreConfig>? settings;
     private UpdateSwitch? updates;
     private ICoreServerAPI? serverApi;
+    private PlayerLook? look;
 
     // Before all mods that use Core, so they find everything ready.
     public override double ExecuteOrder() => -1;
@@ -64,6 +66,7 @@ public class TrksCoreModSystem : ModSystem
         ClientMods.Start(api, DotCommandsOf(api));
         UpdatePopup.Start(api);
         _ = new WindowClient(api);
+        look = new PlayerLook(api, Mod.Logger);
     }
 
     /// <summary>For the chat completion in TRKS Essentials.</summary>
@@ -72,6 +75,7 @@ public class TrksCoreModSystem : ModSystem
     public override void Dispose()
     {
         updates?.Dispose();
+        look?.Dispose();
         if (serverApi != null) PlayerProtection.Stop(serverApi);
     }
 }

@@ -117,7 +117,7 @@ internal sealed class WindowServer
         return new WindowSetting
         {
             Path = setting.Path,
-            Text = mod.Texts.In(language, setting.TextKey),
+            Text = mod.Texts.In(language, mod.Texts.Has("about-" + setting.Path) ? "about-" + setting.Path : setting.TextKey),
             Kind = setting.Type == typeof(bool) ? WindowSettingKind.Switch : setting.Type != typeof(string) ? WindowSettingKind.Number : choices.Count is > 0 and <= MostChoices ? WindowSettingKind.Choice : WindowSettingKind.Text,
             Value = value,
             Choices = choices.Count <= MostChoices ? [.. choices] : [],
@@ -130,6 +130,7 @@ internal sealed class WindowServer
                 CoreText.In(language, "window-standard", standard == "" ? "–" : NameOf(standard)),
                 choices.Count > 0 || setting.Type == typeof(bool) ? "" : SettingValue.Allowed(api, language, setting)
             }.Where(part => part != "")),
+            IsWaiting = isWaiting,
             Restart = isWaiting ? CoreText.In(language, "window-waiting", SettingValue.Raw(mod.File.Get(setting))) : setting.NeedsRestart ? CoreText.In(language, "window-restart") : "",
             Section = section == "" ? "" : mod.Texts.Has("section-" + section) ? mod.Texts.In(language, "section-" + section) : section
         };

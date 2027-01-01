@@ -58,6 +58,14 @@ public abstract class UiWindow(ICoreClientAPI capi) : GuiDialog(capi)
         base.OnGuiClosed();
     }
 
+    /// <summary>Paints the window again after the player chose another look.</summary>
+    internal void Refresh()
+    {
+        if (!IsOpened()) return;
+        FinishTyping();
+        Rebuild();
+    }
+
     /// <param name="toTop">True if the window shows something else now, so the old scroll position means nothing.</param>
     protected void Rebuild(bool toTop = false)
     {

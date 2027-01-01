@@ -33,8 +33,10 @@ public sealed class TrksWindow : UiWindow
     /// <summary>A button that a mod added.</summary>
     private sealed record WindowButton(string ModId, System.Func<string> Name, System.Func<string> Text, Action Open, System.Func<bool>? IsAvailable);
 
-    /// <summary>A switch that a mod added. It is only for this player.</summary>
-    private sealed record WindowSwitch(string ModId, System.Func<string> Text, System.Func<bool> IsOn, Action<bool> Set, System.Func<bool>? IsAvailable);
+    /// <summary>A switch or a choice that a mod added. It is only for this player.</summary>
+    private sealed record WindowSwitch(string ModId, System.Func<string> Text, System.Func<bool>? IsOn, Action<bool>? Set, System.Func<bool>? IsAvailable, OwnChoice? Choice = null);
+
+    private sealed record OwnChoice(System.Func<string> About, IReadOnlyList<string> Values, System.Func<string, string> NameOf, System.Func<string> Value, Action<string> Set);
 
     public TrksWindow(ICoreClientAPI capi, Action<WindowChange> send) : base(capi)
     {
@@ -53,6 +55,11 @@ public sealed class TrksWindow : UiWindow
     /// <param name="isAvailable">False hides it, for example while a part of the mod is switched off on the server.</param>
     public static void AddSwitch(ICoreClientAPI api, string modId, System.Func<string> text, System.Func<bool> isOn, Action<bool> set, System.Func<bool>? isAvailable = null)
         => Switches(api).Add(new(modId, text, isOn, set, isAvailable));
+
+    /// <summary>The same for one of a few words.</summary>
+    /// <param name="nameOf">What the player reads for a value.</param>
+    internal static void AddChoice(ICoreClientAPI api, string modId, System.Func<string> text, System.Func<string> about, IReadOnlyList<string> values, System.Func<string, string> nameOf, System.Func<string> value, Action<string> set)
+        => Switches(api).Add(new(modId, text, null, null, null, new(about, values, nameOf, value, set)));
 
     protected override string WindowId => "trks-window";
 
@@ -289,11 +296,15 @@ public sealed class TrksWindow : UiWindow
     /// <returns>The height of the row.</returns>
     private static double BuildSwitch(UiPage list, double y, WindowSwitch own)
     {
-        double textWidth = list.Width - UiSwitch.Width - 3 * Space, textHeight = list.HeightOf(own.Text(), UiLook.Current.Text, textWidth);
-        double height = textHeight + 2 * RowSpace, middle = y + height / 2;
+        double control = own.Choice == null ? UiSwitch.Width : 180, textWidth = list.Width - control - 3 * Space, right = list.Width - Space - control;
+        string about = own.Choice?.About() ?? "";
+        double nameHeight = list.HeightOf(own.Text(), UiLook.Current.Name, textWidth), textHeight = nameHeight + (about == "" ? 0 : 2 + list.HeightOf(about, UiLook.Current.Muted, textWidth));
+        double height = Math.Max(30, textHeight) + 2 * RowSpace - 4, middle = y + height / 2;
         list.Row(4, y + 2, list.Width - 8, height - 3, () => { });
-        list.Text(Space, middle - textHeight / 2, textWidth, own.Text());
-        list.Switch(list.Width - Space - UiSwitch.Width, middle - UiSwitch.Height / 2, own.IsOn(), own.Set);
+        list.Text(Space, middle - textHeight / 2, textWidth, own.Text(), UiLook.Current.Name);
+        if (about != "") list.Muted(Space, middle - textHeight / 2 + nameHeight + 2, textWidth, about);
+        if (own.Choice is { } choice) list.Choice(right, middle - 15, control, choice.Values, choice.Value(), choice.Set, names: [.. choice.Values.Select(choice.NameOf)]);
+        else list.Switch(right, middle - UiSwitch.Height / 2, own.IsOn!(), own.Set!);
         return height;
     }
 
@@ -301,17 +312,19 @@ public sealed class TrksWindow : UiWindow
     /// <returns>The height of the row.</returns>
     private double BuildSetting(UiPage list, double y, WindowMod mod, WindowSetting setting)
     {
-        double control = setting.Kind switch { WindowSettingKind.Switch => UiSwitch.Width, WindowSettingKind.Number => 140, _ => 180 };
+        double control = setting.Kind switch { WindowSettingKind.Switch => UiSwitch.Width, WindowSettingKind.Number => 175, _ => 180 };
         double textWidth = list.Width - control - 3 * Space;
         var look = UiLook.Current;
         string name = setting.Name == "" ? setting.Text : setting.Name, explanation = setting.Name == "" ? "" : setting.Text;
         var nameFont = setting.Name == "" ? look.Text : look.Name;
         double nameHeight = list.HeightOf(name, nameFont, textWidth) + (explanation == "" ? 0 : 2), textHeight = nameHeight + (explanation == "" ? 0 : list.HeightOf(explanation, look.Muted, textWidth));
+        if (setting.IsWaiting) textHeight += 2 + list.HeightOf(setting.Restart, look.Muted, textWidth);
         double height = Math.Max(30, textHeight) + 2 * RowSpace - 4, middle = y + height / 2, right = list.Width - Space - control, top = middle - textHeight / 2;
 
         list.Row(4, y + 2, list.Width - 8, height - 3, () => Explain($"{name}: {setting.Hint}\n{setting.Restart}"));
         list.Text(Space, top, textWidth, name, nameFont);
         if (explanation != "") list.Muted(Space, top + nameHeight, textWidth, explanation);
+        if (setting.IsWaiting) list.Text(Space, top + textHeight - list.HeightOf(setting.Restart, look.Muted, textWidth), textWidth, setting.Restart, look.Muted.WithColor(look.AccentColor));
 
         void Change(string value) => send(new WindowChange { ModId = mod.Id, Path = setting.Path, Value = value });
         switch (setting.Kind)

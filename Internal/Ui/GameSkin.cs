@@ -21,7 +21,7 @@ public static class GameSkin
     private static readonly AssetLocation Amber = new("trkscore", "gui/amber.png"); // fills sliders
     private static AssetLocation? originalWater;
     private static Harmony? harmony;
-    private static LeatherLook look = new(LeatherLook.Calm);
+    private static LeatherLook look = new(LeatherLook.Brown);
 
     public static bool IsOn => harmony != null;
 

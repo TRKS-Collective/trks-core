@@ -167,7 +167,7 @@
   "window-tab-commands": "Commands",
   "window-tips": "How it works",
   "window-commands-about": "You can write these commands into the chat. What is below goes behind the command, and | separates the options.",
-  "window-admins": "Only admins see this. A change counts right away and for all players on the server.",
+  "window-admins": "Only admins see this. What you change here counts for all players on the server.",
   "window-on": "on",
   "window-off": "off",
   "choice-privilege": "Privilege: {0}",
@@ -200,5 +200,11 @@
   "window-standard": "The default is {0}",
   "window-point-overview": "Every mod has its own page on the left. It tells you what the mod can do.",
   "window-point": "At the top you switch between the topics of this mod.",
-  "window-point-setting": "Point at a setting to read more about it here."
+  "window-point-setting": "Point at a setting to read more about it here.",
+  "look-color": "Colour of the windows",
+  "look-color-about": "For the TRKS mods and for the windows of the game",
+  "look-color-brown": "Brown",
+  "look-color-dark": "Dark",
+  "look-color-night": "Night blue",
+  "look-game": "Leather for the windows of the game too"
 }
