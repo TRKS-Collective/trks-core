@@ -11,7 +11,7 @@ using Vintagestory.API.Util;
 namespace TrksCore.Internal;
 
 /// <summary>
-/// "/help {mod}" lists all commands of a mod in the colours of the TRKS chat message, in the language of the player.
+/// "/help {mod}" or "/help trks {mod}" lists all commands of a mod in the colours of the TRKS chat message, in the language of the player.
 /// The main command shows the same list, in case another mod or a new game version changes /help.
 /// </summary>
 public static class CommandHelp
@@ -39,6 +39,7 @@ public static class CommandHelp
         help.HandleWith(args =>
         {
             string? topic = (args[0] as string)?.ToLowerInvariant();
+            if (topic == "trks" && args.Parsers.Count > 1 && args[1] is string mod) topic = mod.ToLowerInvariant(); // "/help trks guilds"
             return topic == commands.Name || topic == commands.Main ? TextCommandResult.Success(Describe(commands, args.Caller)) : original(args);
         });
     }

@@ -41,6 +41,8 @@ public class LeatherLook(LeatherColors colors) : UiLook
 
     public override double[] AccentColor => Gold;
 
+    public override double[] FieldColor => inside;
+
     public override double TitleHeight => 44;
 
     protected override string TitleFontName => GuiStyle.DecorativeFontName;
@@ -252,6 +254,11 @@ public class LeatherLook(LeatherColors colors) : UiLook
         if (alpha >= 1) return;
         context.PopGroupToSource();
         context.PaintWithAlpha(alpha);
+    }
+
+    public override void DrawHud(Context context, ICoreClientAPI api, double x, double y, double width, double height, double opacity)
+    {
+        if (opacity > 0) DrawPanel(context, api, x, y, width, height, opacity);
     }
 
     /// <summary>A pocket for an item: dark inside, with a rim of leather.</summary>

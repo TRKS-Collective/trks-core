@@ -55,6 +55,7 @@ internal sealed class PlayerLook : IDisposable
             {
                 // The game does the same after a change of the size of the interface.
                 if (dialog is UiWindow window) window.Refresh();
+                else if (dialog is UiHud hud) hud.Compose();
                 else foreach (var composer in dialog.Composers.Values) composer.recomposeOnRender = true;
             }
         }, "trks-look");

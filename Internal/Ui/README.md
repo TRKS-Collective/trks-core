@@ -46,6 +46,32 @@ A function as last argument hides the button while it returns false, for example
 
 Settings appear there by themselves after `ModCommands.UseSettings`. The heading of a section is its name in the file, or the text `section-{name}` if the mod has one.
 
+## A page that explains itself
+
+- `Row` shows a short name with its value, and the explanation in the field at the bottom while the mouse is over it. `Divider` is the thin line between two rows.
+- `Keys` draws the key of a hotkey as the cap of a key, so players see what to press.
+- `UiSwatch` is a colour to look at or to choose.
+- Structure of all our windows: tabs by topic, short names, one sentence of explanation below.
+
+## A display at the edge of the screen
+
+`UiHud` is a small display with names and bars, such as the health of somebody. It brings moving with the mouse, size, background and a compact form, and the game saves what the player chose. `UiHudDialog` is the window for these settings.
+
+```csharp
+public class SampleHud(ICoreClientAPI capi) : UiHud(capi, "trksmymod-hud")
+{
+    protected override int DefaultTop => 90;
+    protected override string Hint => Texts.Local("hud-drag"); // under the mouse pointer: how to move it, where the settings are
+    protected override List<UiHudLine> Lines => animals.Select(animal => new UiHudLine(animal.Name, animal.Health + " %", animal.Health / 100.0)).ToList();
+    protected override List<UiHudLine> SampleLines => [new("Alva", "80 %", 0.8)]; // while adjusting, if there is nothing to show
+}
+
+hud.Refresh(); // after something changed
+new UiHudDialog(capi, hud, "trksmymod-hudlook", () => Texts.Local("hud-title")).TryOpen();
+```
+
+A line without a share is only text, for example a title.
+
 ## The look
 
 All colours, fonts and paintings are in `UiLook`. Never use a colour of your own for something that exists there, then one change reaches all mods.

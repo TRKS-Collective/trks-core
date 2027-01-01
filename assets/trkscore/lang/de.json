@@ -206,5 +206,12 @@
   "look-color-brown": "Braun",
   "look-color-dark": "Dunkel",
   "look-color-night": "Nachtblau",
-  "look-game": "Leder auch für die Fenster des Spiels"
+  "look-game": "Leder auch für die Fenster des Spiels",
+  "hud-move": "Zieh die Anzeige mit der linken Maustaste dorthin, wo du sie haben möchtest. Das geht auch ohne dieses Fenster.",
+  "hud-compact": "Kompakt, alles in einer Zeile",
+  "hud-size": "Größe",
+  "hud-background": "Hintergrund",
+  "hud-reset": "Zurücksetzen",
+  "hud-done": "Fertig",
+  "op-commands": "Befehle"
 }

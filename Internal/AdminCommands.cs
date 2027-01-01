@@ -68,8 +68,12 @@ public static class AdminCommands
             string language = CoreText.LanguageOf(args.Caller);
             var text = new StringBuilder(CommandHelp.Title($"/{Command} {area}"));
             var settings = SettingsCommand.Of(command);
-            foreach (string name in command.AllSubcommands.Keys.Where(name => settings?.Owns(name) != true)) text.Append(CommandHelp.Line($"{Command} {area} {name}", "", describe(language, name)));
+
+            // The chat shows the end of a long answer, so the few commands come after the many settings.
             settings?.Describe(text, language);
+            var own = command.AllSubcommands.Keys.Where(name => settings?.Owns(name) != true).ToList();
+            if (own.Count > 0 && settings != null) text.Append("\r\n").Append(CommandHelp.Title(CoreText.In(language, "op-commands")));
+            foreach (string name in own) text.Append(CommandHelp.Line($"{Command} {area} {name}", "", describe(language, name)));
             return TextCommandResult.Success(CommandHelp.For(args.Caller, text.ToString()));
         });
 

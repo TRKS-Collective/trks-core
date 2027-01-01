@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Cairo;
 using Vintagestory.API.Client;
+using Vintagestory.API.MathTools;
 
 namespace TrksCore.Internal.Ui;
 
@@ -183,15 +184,54 @@ public sealed class UiSwitch(ICoreClientAPI capi, ElementBounds bounds, bool isO
 
     public bool IsOn { get; set; } = isOn;
 
-    protected override object State => (IsOn, IsHovered);
+    protected override object State => (IsOn, IsHovered, Enabled);
 
-    protected override void Draw(Context context, double width, double height) => UiLook.Current.DrawSwitch(context, width, height, IsOn, IsHovered);
+    protected override void Draw(Context context, double width, double height)
+    {
+        if (!Enabled) context.PushGroup();
+        UiLook.Current.DrawSwitch(context, width, height, IsOn, IsHovered);
+        if (Enabled) return;
+        context.PopGroupToSource();
+        context.PaintWithAlpha(0.4);
+    }
 
     protected override void OnClick(int x)
     {
         IsOn = !IsOn;
         onChanged(IsOn);
     }
+}
+
+/// <summary>A small field in a colour, to show it or to choose it.</summary>
+/// <param name="code">Such as "#FF9D1C".</param>
+/// <param name="onChosen">Null if it only shows the colour.</param>
+public sealed class UiSwatch(ICoreClientAPI capi, ElementBounds bounds, string code, Action? onChosen) : UiControl(capi, bounds)
+{
+    public string Code { get; set; } = code;
+
+    public bool IsSelected { get; set; }
+
+    public override bool Focusable => onChosen != null;
+
+    protected override object State => (Code, IsSelected, IsHovered && onChosen != null);
+
+    protected override void Draw(Context context, double width, double height)
+    {
+        UiLook.Current.DrawInput(context, 0, 0, width, height);
+        int rgb = ColorUtil.Hex2Int(Code);
+        double border = scaled(IsSelected ? 4 : IsHovered && onChosen != null ? 1 : 2);
+        RoundRectangle(context, border, border, width - 2 * border, height - 2 * border, scaled(2));
+        context.SetSourceRGB((rgb >> 16 & 255) / 255.0, (rgb >> 8 & 255) / 255.0, (rgb & 255) / 255.0);
+        context.Fill();
+        if (!IsSelected) return;
+        double line = scaled(2);
+        RoundRectangle(context, line / 2, line / 2, width - line, height - line, scaled(4));
+        context.SetSourceRGBA(UiLook.Current.AccentColor);
+        context.LineWidth = line;
+        context.Stroke();
+    }
+
+    protected override void OnClick(int x) => onChosen?.Invoke();
 }
 
 /// <summary>One of a few words. A click on the left side goes back, everywhere else it goes on.</summary>
@@ -308,7 +348,7 @@ public sealed class UiDropDown : GuiElementDropDown
         // The game paints its own border along with the rest, so that lands on a surface that nobody sees.
         using (var unseen = new ImageSurface(Format.Argb32, 1, 1))
         using (var context = genContext(unseen)) base.ComposeElements(context, unseen);
-        UiLook.Current.DrawInset(ctxStatic, Bounds.drawX, Bounds.drawY, Bounds.OuterWidth, Bounds.OuterHeight);
+        UiLook.Current.DrawInput(ctxStatic, Bounds.drawX, Bounds.drawY, Bounds.OuterWidth, Bounds.OuterHeight);
         using (var glow = UiLook.Current.PaintFocus(highlightBounds.OuterWidth, highlightBounds.OuterHeight)) generateTexture(glow, ref highlightTexture);
         DrawArrow(ref arrowDownButtonReleased, UiLook.Current.MutedColor);
         DrawArrow(ref arrowDownButtonPressed, UiLook.Current.AccentColor);

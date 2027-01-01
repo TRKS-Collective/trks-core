@@ -49,6 +49,9 @@ public abstract class UiLook
     /// <summary>For headings and everything that is switched on.</summary>
     public abstract double[] AccentColor { get; }
 
+    /// <summary>The dark ground that text stands on. For shapes that none of the methods here can paint, such as a wheel.</summary>
+    public abstract double[] FieldColor { get; }
+
     protected virtual string TitleFontName => GuiStyle.StandardFontName;
 
     public CairoFont Title => Font(22, TextColor, TitleFontName, FontWeight.Bold);
@@ -101,6 +104,15 @@ public abstract class UiLook
         context.SetSource(light);
         context.Fill();
     }
+
+    /// <summary>Behind a display at the edge of the screen. The player chooses how much of the world shines through.</summary>
+    public abstract void DrawHud(Context context, ICoreClientAPI api, double x, double y, double width, double height, double opacity);
+
+    /// <summary>Around a display that the player can move now.</summary>
+    public void DrawHudFrame(Context context, double x, double y, double width, double height) => Border(context, x, y, width, height, S(3), S(2), With(AccentColor, 0.9));
+
+    /// <summary>From green over yellow to red.</summary>
+    public static double[] HealthColor(double share) => [share > 0.5 ? 1.6 * (1 - share) : 0.8, share > 0.5 ? 0.62 : 1.25 * Math.Max(0, share), 0.2, 1];
 
     /// <summary>What lies over the field that the player types in.</summary>
     public ImageSurface PaintFocus(double width, double height)

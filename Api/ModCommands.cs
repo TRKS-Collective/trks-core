@@ -122,6 +122,10 @@ public class ModCommands
         return command;
     }
 
+    /// <summary>Lists one part of a command from AddAdmin in the help, as "/op-trks area name". The texts help-op-area-name and syntax-op-area-name describe it.</summary>
+    public void AddAdminHelp(string area, string name)
+        => adminHelp.Add(new($"{area} {name}", language => Texts.In(language, $"syntax-op-{area}-{name}"), language => Texts.In(language, $"help-op-{area}-{name}")));
+
     /// <summary>
     /// Lets admins change every setting with "/op-trks {name} {setting} {value}" and read the file again with "/op-trks reload {name}", tells them in the start message if it has a mistake, and tells Core
     /// which settings there are. The texts setting-{path} describe them.

@@ -91,6 +91,7 @@ commands.UseSettings(settings);         // "/op-trks mymod Radius 12" and "/op-t
 - Take your mod id as the main command. Names with `trks-` belong to the TRKS mods.
 - `/mymod` and `/help mymod` list all commands the player may use. For that they need these texts: `help-description`, and `help-{short name}` and `syntax-{short name}` for each command. `syntax-` holds the arguments, such as `{name}`, and can be empty.
 - `AddAdmin(area, words)` adds `/op-trks {area}`, with the texts `help-op-{area}` and `syntax-op-{area}`. It returns `null` if the command is not available.
+- `AddAdminHelp(area, name)` also lists one part of such a command in `/help {mod}`, with the texts `help-op-{area}-{name}` and `syntax-op-{area}-{name}`.
 - Players read in the chat when an admin changes a setting this way, see [ChangeMessage](#messages-about-changes-changemessage). `UseSettings(settings, tellPlayers: false)` leaves that out.
 - The last argument of `Add` can offer words for the completion with `Tab`, which needs TRKS Essentials.
 

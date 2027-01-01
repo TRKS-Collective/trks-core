@@ -206,5 +206,12 @@
   "look-color-brown": "Brown",
   "look-color-dark": "Dark",
   "look-color-night": "Night blue",
-  "look-game": "Leather for the windows of the game too"
+  "look-game": "Leather for the windows of the game too",
+  "hud-move": "Drag the display with the left mouse button to where you want it. This also works without this window.",
+  "hud-compact": "Compact, everything in one line",
+  "hud-size": "Size",
+  "hud-background": "Background",
+  "hud-reset": "Reset",
+  "hud-done": "Done",
+  "op-commands": "Commands"
 }
