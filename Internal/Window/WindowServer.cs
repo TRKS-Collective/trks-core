@@ -90,12 +90,12 @@ internal sealed class WindowServer
         return content;
     }
 
-    // The texts are optional: about, and tip-1, tip-1-text, tip-2 and so on.
+    // The texts are optional: about, and tip-1, tip-1-text, tip-1-key, tip-2 and so on.
     private void DescribeMod(WindowMod mod, IServerPlayer player)
     {
         var texts = mod.Id == TrksCoreModSystem.ModId ? CoreText.Texts : new ModTexts(mod.Id);
         if (texts.Has("about")) mod.About = texts.For(player, "about");
-        for (int i = 1; texts.Has($"tip-{i}"); i++) mod.Tips.Add(new WindowLine { Name = texts.For(player, $"tip-{i}"), Text = texts.For(player, $"tip-{i}-text") });
+        for (int i = 1; texts.Has($"tip-{i}"); i++) mod.Tips.Add(new WindowLine { Name = texts.For(player, $"tip-{i}"), Text = texts.For(player, $"tip-{i}-text"), Hotkey = texts.Has($"tip-{i}-key") ? texts.For(player, $"tip-{i}-key") : "" });
         mod.Commands.AddRange(CommandHelp.Find(api, mod.Id, Caller.FromPlayer(player)).Select(entry => new WindowLine { Name = entry.Command, Syntax = entry.Syntax, Text = entry.Text, IsForAdmins = entry.IsForAdmins }));
     }
 
@@ -124,9 +124,12 @@ internal sealed class WindowServer
             ChoiceNames = choices.Count <= MostChoices ? [.. choices.Select(NameOf)] : [],
             Name = mod.Texts.Has("name-" + setting.Path) ? mod.Texts.In(language, "name-" + setting.Path) : "",
             Group = setting.Group == "" ? "" : mod.Texts.In(language, "group-" + setting.Group),
-            Default = value == standard ? "" : CoreText.In(language, "window-default", standard == "" ? "–" : NameOf(standard)),
             Unit = mod.Texts.Has("unit-" + setting.Path) ? mod.Texts.In(language, "unit-" + setting.Path) : "",
-            Hint = $"{setting.Path}\n{SettingValue.Allowed(api, language, setting)}\n{CoreText.In(language, "setting-default", SettingValue.Show(setting.Default))}",
+            Hint = string.Join("  ·  ", new[]
+            {
+                CoreText.In(language, "window-standard", standard == "" ? "–" : NameOf(standard)),
+                choices.Count > 0 || setting.Type == typeof(bool) ? "" : SettingValue.Allowed(api, language, setting)
+            }.Where(part => part != "")),
             Restart = isWaiting ? CoreText.In(language, "window-waiting", SettingValue.Raw(mod.File.Get(setting))) : setting.NeedsRestart ? CoreText.In(language, "window-restart") : "",
             Section = section == "" ? "" : mod.Texts.Has("section-" + section) ? mod.Texts.In(language, "section-" + section) : section
         };

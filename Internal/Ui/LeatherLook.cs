@@ -5,40 +5,41 @@ using Vintagestory.API.Common;
 
 namespace TrksCore.Internal.Ui;
 
-/// <summary>The colours of the materials. Everything else is the same for all of them.</summary>
+/// <summary>The colours of the materials. Few of them, so the text stands out: browns, one metal, and gold only for what matters.</summary>
 /// <param name="Edge">The leather around the window.</param>
 /// <param name="Belt">The lighter leather of the title and the buttons.</param>
-/// <param name="Cloth">The woven cloth that the content lies on.</param>
-/// <param name="IsLined">False if there is dark leather instead of cloth.</param>
-/// <param name="Lining">The colour of slots and lowered areas. Without it they are a darker cloth.</param>
-/// <param name="Lace">The strip of raw leather that is wound around the edge, and the thread of the seams.</param>
-public sealed record LeatherColors(string Edge, string Belt, string Primary, string Cloth, string Lace, string Metal, bool IsLined = true, string Lining = "");
+/// <param name="Inside">The surface inside of the edge.</param>
+/// <param name="Field">The dark areas that text, slots and input fields lie in.</param>
+/// <param name="Thread">The lace around the edge and the thread of the seams.</param>
+/// <param name="Grain">How much of the leather's structure shows inside, from 0 to 1. The edge and the title show more of it.</param>
+/// <param name="IsLaced">True winds a lace around the edge. Otherwise it only has a seam.</param>
+public sealed record LeatherColors(string Edge, string Belt, string Inside, string Field, string Primary, string Thread, string Metal, double Grain, bool IsLaced);
 
 /// <summary>
-/// The bag of somebody who travels at night: cloth in the colour of dusk, an edge of leather with a lace wound around it, the title on a
-/// belt, and the paws of the wolf and the raccoon from our logo pressed into the corners.
+/// The bag of somebody who travels at night: calm leather, a sewn edge, the title on a belt, and the paws of the wolf and the raccoon from
+/// our logo in the lower corners. The structure of the leather is only for the edge. Everything that is read lies on dark, smooth areas.
 /// </summary>
 public class LeatherLook(LeatherColors colors) : UiLook
 {
-    public static readonly LeatherColors Dusk = new("3d2619", "6a4128", "b0601f", "3a3c55", "c79a66", "8e8a90");
-    public static readonly LeatherColors Hide = new("2f1c12", "6f4529", "b0601f", "47301f", "c79a66", "8e8a90", IsLined: false);
-    public static readonly LeatherColors Satchel = new("36210f", "7a4c2c", "b0601f", "5e3d26", "d3a673", "8e8a90", IsLined: false, Lining: "3d4164");
-    public static readonly LeatherColors Ash = new("3a271b", "6a4128", "b0601f", "4a4744", "c79a66", "8e8a90");
+    public static readonly LeatherColors Calm = new("38241a", "5d3e2a", "4b3426", "1d140f", "8c5226", "b08a5c", "a88a55", Grain: 0.16, IsLaced: true);
+    public static readonly LeatherColors Night = new("4a3020", "35251b", "1d1714", "120e0c", "7d4722", "a67f54", "b57a4a", Grain: 0.03, IsLaced: false);
 
     /// <summary>How wide the leather around a window is, and how far the patches in its corners reach.</summary>
     public const double EdgeWidth = 9, PatchSize = 28;
 
-    private static readonly AssetLocation Grain = new("trkscore", "gui/leather.png"), Weave = new("trkscore", "gui/cloth.png");
-    private static readonly double[] Ivory = Hex("f4e9d8"), Mist = Hex("bfb9c9"), Amber = Hex("ffad45");
+    private const double EdgeGrain = 0.55;
+
+    private static readonly AssetLocation Leather = new("trkscore", "gui/leather.png");
+    private static readonly double[] Ivory = Hex("f3e8d6"), Sand = Hex("b3a28d"), Gold = Hex("e8b45c");
     private static readonly Color Dark = new(0.045, 0.025, 0.02, 0.9);
 
-    private readonly double[] leather = Hex(colors.Edge), button = Hex(colors.Belt), primary = Hex(colors.Primary), cloth = Hex(colors.Cloth), lining = Hex(colors.Lining == "" ? colors.Cloth : colors.Lining), thread = Hex(colors.Lace), metal = Hex(colors.Metal);
+    private readonly double[] leather = Hex(colors.Edge), button = Hex(colors.Belt), primary = Hex(colors.Primary), inside = Hex(colors.Inside), pocket = Hex(colors.Field), thread = Hex(colors.Thread), metal = Hex(colors.Metal);
 
     public override double[] TextColor => Ivory;
 
-    public override double[] MutedColor => Mist;
+    public override double[] MutedColor => Sand;
 
-    public override double[] AccentColor => Amber;
+    public override double[] AccentColor => Gold;
 
     public override double TitleHeight => 44;
 
@@ -48,7 +49,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
 
     public double[] BeltColor => button;
 
-    public double[] SlotColor => [lining[0] * 0.42, lining[1] * 0.42, lining[2] * 0.42];
+    public double[] SlotColor => pocket;
 
     public override void DrawWindow(Context context, ICoreClientAPI api, double width, double height, double titleHeight)
     {
@@ -56,7 +57,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
         DrawBelt(context, api, 0, 0, width, titleHeight);
     }
 
-    /// <summary>Cloth with an edge of leather.</summary>
+    /// <summary>A calm surface with an edge of leather.</summary>
     /// <param name="edge">How wide the leather is. A narrow one has no patches in the corners.</param>
     public void DrawBag(Context context, ICoreClientAPI api, double x, double y, double width, double height, double edge, bool hasTitle = true)
     {
@@ -64,25 +65,26 @@ public class LeatherLook(LeatherColors colors) : UiLook
         double side = hasTitle ? S(3) : 0, round = S(hasTitle ? 9 : 5);
         x += side;
         width -= 2 * side;
-        DrawMaterial(context, api, Grain, x, y, width, height, round, leather);
+        DrawMaterial(context, api, x, y, width, height, round, leather, EdgeGrain);
         double left = x + edge, top = y + edge, innerWidth = width - 2 * edge, innerHeight = height - 2 * edge;
         if (innerWidth < S(4) || innerHeight < S(4)) return;
         double innerRound = Math.Max(S(2), round - S(3));
-        DrawMaterial(context, api, colors.IsLined ? Weave : Grain, left, top, innerWidth, innerHeight, innerRound, cloth, isVignette: true);
-        // The leather lies on the cloth and throws a shadow on it.
-        for (int i = 0; i < 6; i++) Border(context, left + S(i), top + S(i), innerWidth - S(2 * i), innerHeight - S(2 * i), innerRound, S(1.3), new Color(0, 0, 0, 0.4 - 0.065 * i));
+        DrawMaterial(context, api, left, top, innerWidth, innerHeight, innerRound, inside, colors.Grain);
+        // The edge lies higher and throws a shadow.
+        for (int i = 0; i < 4; i++) Border(context, left + S(i), top + S(i), innerWidth - S(2 * i), innerHeight - S(2 * i), innerRound, S(1.3), new Color(0, 0, 0, 0.3 - 0.07 * i));
         Border(context, left - S(0.7), top - S(0.7), innerWidth + S(1.4), innerHeight + S(1.4), innerRound, S(1.2), Dark);
-        DrawLace(context, x, y, width, height, edge);
+        if (colors.IsLaced) DrawLace(context, x, y, width, height, edge);
+        else if (edge > S(6)) DrawSeam(context, () => Box(context, x + edge / 2, y + edge / 2, width - edge, height - edge, round - S(2)), 0.6);
         Border(context, x, y, width, height, round, S(1.2), Dark);
         if (!hasTitle || width < S(130) || height < S(90)) return;
-        DrawPatch(context, api, x, y + height, 1, DrawWolfPaw);
-        DrawPatch(context, api, x + width, y + height, -1, DrawRaccoonPaw);
+        DrawPatch(context, api, x, y + height, 1, PressWolfPaw);
+        DrawPatch(context, api, x + width, y + height, -1, PressRaccoonPaw);
     }
 
     // A strip of raw leather that goes around the edge again and again, so it lies across it at an angle.
     private void DrawLace(Context context, double x, double y, double width, double height, double edge)
     {
-        double step = S(11), lean = edge * 0.55, from = edge * 0.02, to = edge * 0.9;
+        double step = S(13), lean = edge * 0.55, from = edge * 0.02, to = edge * 0.9;
         context.Save();
         context.LineCap = LineCap.Round;
         void Side(double length, System.Func<double, double, (double X, double Y)> place)
@@ -90,7 +92,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
             double free = edge * 1.4;
             int count = Math.Max(1, (int)((length - 2 * free) / step));
             double space = (length - 2 * free) / count;
-            foreach (var (shift, size, color) in new[] { (S(1.1), S(3.6), new Color(0, 0, 0, 0.5)), (0, S(2.9), Mix(thread, 0.72)), (-S(0.5), S(1.1), new Color(Math.Min(1, thread[0] * 1.2), thread[1] * 1.15, thread[2] * 1.1, 0.8)) })
+            foreach (var (shift, size, color) in new[] { (S(0.9), S(2.9), new Color(0, 0, 0, 0.45)), (0, S(2.2), Mix(thread, 0.66)), (-S(0.4), S(0.8), With(thread, 0.7)) })
             {
                 for (int i = 0; i < count; i++)
                 {
@@ -139,7 +141,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
         context.Save();
         Path(size);
         context.Clip();
-        DrawMaterial(context, api, Grain, left, y - size, size, size, 0, button);
+        DrawMaterial(context, api, left, y - size, size, size, 0, button, EdgeGrain);
         context.Restore();
         Path(size);
         context.LineWidth = S(1.2);
@@ -156,7 +158,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
     }
 
     // Four round toes and claws.
-    private static void DrawWolfPaw(Context context, double x, double y, double size) => Press(context, size, () =>
+    private static void PressWolfPaw(Context context, double x, double y, double size) => Press(context, size, () =>
     {
         Oval(context, x, y + size * 0.3, size * 0.5, size * 0.4, 0);
         Oval(context, x - size * 0.66, y - size * 0.08, size * 0.19, size * 0.28, -0.4);
@@ -166,7 +168,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
     });
 
     // Five long fingers, almost like a hand.
-    private static void DrawRaccoonPaw(Context context, double x, double y, double size) => Press(context, size, () =>
+    private static void PressRaccoonPaw(Context context, double x, double y, double size) => Press(context, size, () =>
     {
         Oval(context, x, y + size * 0.36, size * 0.42, size * 0.34, 0);
         for (int i = -2; i <= 2; i++)
@@ -207,19 +209,18 @@ public class LeatherLook(LeatherColors colors) : UiLook
     public void DrawBelt(Context context, ICoreClientAPI api, double x, double y, double width, double height)
     {
         FillVertical(context, x + S(3), y + height, width - S(6), S(6), 0, new Color(0, 0, 0, 0.5), new Color(0, 0, 0, 0));
-        DrawMaterial(context, api, Grain, x, y, width, height, S(5), button);
+        DrawMaterial(context, api, x, y, width, height, S(5), button, EdgeGrain * 0.7);
         // It is thick, so it looks round.
         using (var round = new LinearGradient(0, y, 0, y + height))
         {
-            round.AddColorStop(0, new Color(0, 0, 0, 0.25));
-            round.AddColorStop(0.22, new Color(1, 0.8, 0.5, 0.16));
-            round.AddColorStop(0.55, new Color(0, 0, 0, 0));
-            round.AddColorStop(1, new Color(0, 0, 0, 0.45));
+            round.AddColorStop(0, new Color(1, 0.85, 0.6, 0.07));
+            round.AddColorStop(0.5, new Color(0, 0, 0, 0));
+            round.AddColorStop(1, new Color(0, 0, 0, 0.3));
             Box(context, x, y, width, height, S(5));
             context.SetSource(round);
             context.Fill();
         }
-        foreach (double line in new[] { y + S(4), y + height - S(4) }) DrawSeam(context, x + S(8), line, x + width - S(8), line, 0.65);
+        DrawSeam(context, x + S(8), y + height - S(4), x + width - S(8), y + height - S(4), 0.6);
         Border(context, x, y, width, height, S(5), S(1.3), Dark);
     }
 
@@ -230,7 +231,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
         context.Arc(x, y, radius * 0.8, 0, 2 * Math.PI);
         context.SetSourceRGBA(0.1, 0.09, 0.11, 0.75);
         context.Fill();
-        var (red, green, blue) = (Amber[0], Amber[1], Amber[2]);
+        var (red, green, blue) = (Gold[0], Gold[1], Gold[2]);
         double size = radius * 0.72;
         context.NewPath();
         Oval(context, x, y + size * 0.3, size * 0.46, size * 0.36, 0);
@@ -246,7 +247,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
     public void DrawPanel(Context context, ICoreClientAPI api, double x, double y, double width, double height, double alpha = 1)
     {
         if (alpha < 1) context.PushGroup();
-        DrawMaterial(context, api, Grain, x, y, width, height, S(3), leather, isVignette: true);
+        DrawMaterial(context, api, x, y, width, height, S(3), inside, colors.Grain);
         Border(context, x, y, width, height, S(3), S(1.5), Dark);
         Border(context, x + S(1.5), y + S(1.5), width - S(3), height - S(3), S(2), S(1), new Color(thread[0], thread[1], thread[2], 0.25));
         if (alpha >= 1) return;
@@ -258,44 +259,40 @@ public class LeatherLook(LeatherColors colors) : UiLook
     /// <param name="tint">The colour of pockets that only take certain items.</param>
     public void DrawSlot(Context context, double width, double height, double[]? tint = null)
     {
-        double[] top = [lining[0] * 0.25, lining[1] * 0.25, lining[2] * 0.25], bottom = [lining[0] * 0.58, lining[1] * 0.58, lining[2] * 0.58];
+        double[] top = [pocket[0] * 0.8, pocket[1] * 0.8, pocket[2] * 0.8], bottom = [pocket[0] * 1.45, pocket[1] * 1.45, pocket[2] * 1.45];
         if (tint != null)
         {
             top = [top[0] * 0.75 + tint[0] * 0.2, top[1] * 0.75 + tint[1] * 0.2, top[2] * 0.75 + tint[2] * 0.2];
             bottom = [bottom[0] * 0.7 + tint[0] * 0.3, bottom[1] * 0.7 + tint[1] * 0.3, bottom[2] * 0.7 + tint[2] * 0.3];
         }
-        double rim = S(2.6);
-        FillVertical(context, 0, 0, width, height, S(5), Mix(button, 1.25), Mix(button, 0.8));
+        // On a dark window the rim has to be lighter than the title, or nobody sees where a slot ends.
+        double[] rimColor = colors.Grain < 0.1 ? leather : button;
+        double rim = S(1.8);
+        FillVertical(context, 0, 0, width, height, S(5), Mix(rimColor, 1.15), Mix(rimColor, 0.85));
         Border(context, 0, 0, width, height, S(5), S(0.9), Dark);
         FillVertical(context, rim, rim, width - 2 * rim, height - 2 * rim, S(3.5), With(top, 1), With(bottom, 1));
         FillVertical(context, rim, rim, width - 2 * rim, height * 0.3, S(3), new Color(0, 0, 0, 0.5), new Color(0, 0, 0, 0));
         Border(context, rim, rim, width - 2 * rim, height - 2 * rim, S(3.5), S(0.9), new Color(0, 0, 0, 0.75));
     }
 
-    private static void DrawMaterial(Context context, ICoreClientAPI api, AssetLocation picture, double x, double y, double width, double height, double radius, double[] color, bool isVignette = false)
+    /// <param name="grain">How much of the structure shows, from 0 to 1.</param>
+    private static void DrawMaterial(Context context, ICoreClientAPI api, double x, double y, double width, double height, double radius, double[] color, double grain)
     {
         context.Save();
         Box(context, x, y, width, height, radius);
         context.Clip();
         context.Rectangle(x, y, width, height);
-        GuiElement.fillWithPattern(api, context, picture, scale: 1.6f).Filter = Filter.Bilinear;
-        // The picture is grey with 0.5 in the middle. Multiply makes it darker, so the colour is twice as light.
+        GuiElement.fillWithPattern(api, context, Leather, scale: 1.6f).Filter = Filter.Bilinear;
+        // The picture is grey with 0.5 in the middle, so more of that grey leaves less of the structure.
+        context.Rectangle(x, y, width, height);
+        context.SetSourceRGBA(0.5, 0.5, 0.5, 1 - grain);
+        context.Fill();
+        // Multiply makes it darker, so the colour is twice as light.
         context.Operator = Operator.Multiply;
         context.Rectangle(x, y, width, height);
-        var tint = Mix(color, 1.9);
+        var tint = Mix(color, 2);
         context.SetSourceRGB(tint.R, tint.G, tint.B);
         context.Fill();
-        context.Operator = Operator.Over;
-        if (isVignette)
-        {
-            using var worn = new RadialGradient(x + width * 0.5, y + height * 0.45, 0, x + width * 0.5, y + height * 0.5, Math.Sqrt(width * width + height * height) / 2);
-            worn.AddColorStop(0, new Color(1, 0.95, 0.6, 0.05));
-            worn.AddColorStop(0.5, new Color(0, 0, 0, 0.02));
-            worn.AddColorStop(1, new Color(0, 0, 0, 0.38));
-            context.Rectangle(x, y, width, height);
-            context.SetSource(worn);
-            context.Fill();
-        }
         context.Restore();
     }
 
@@ -345,52 +342,55 @@ public class LeatherLook(LeatherColors colors) : UiLook
 
     public override void DrawInset(Context context, double x, double y, double width, double height)
     {
-        // Pressed into the cloth, so the shadow is at the top.
-        FillBox(context, x, y, width, height, S(3), colors.Lining == "" ? With([cloth[0] * 0.2, cloth[1] * 0.2, cloth[2] * 0.2], 0.62) : With([lining[0] * 0.52, lining[1] * 0.52, lining[2] * 0.52], 0.86));
-        FillVertical(context, x, y, width, Math.Min(S(6), height), S(3), new Color(0, 0, 0, 0.4), new Color(0, 0, 0, 0));
-        Border(context, x, y, width, height, S(3), S(1), new Color(0, 0, 0, 0.5));
-        FillBox(context, x + S(2), y + height - S(1), width - S(4), S(1), 0, new Color(1, 0.95, 0.9, 0.14));
+        // Smooth on purpose: most of these areas have text on them.
+        FillBox(context, x, y, width, height, S(4), With(pocket, 0.94));
+        FillVertical(context, x, y, width, Math.Min(S(5), height), S(4), new Color(0, 0, 0, 0.3), new Color(0, 0, 0, 0));
+        Border(context, x, y, width, height, S(4), S(1), new Color(0, 0, 0, 0.55));
+        FillBox(context, x + S(3), y + height - S(1), width - S(6), S(1), 0, new Color(1, 0.9, 0.75, 0.09));
+    }
+
+    public override void DrawInput(Context context, double x, double y, double width, double height)
+    {
+        FillBox(context, x, y, width, height, S(4), Mix(pocket, 1.5));
+        FillVertical(context, x, y, width, Math.Min(S(5), height), S(4), new Color(0, 0, 0, 0.35), new Color(0, 0, 0, 0));
+        Border(context, x, y, width, height, S(4), S(1), With(thread, 0.38));
     }
 
     public override void DrawButton(Context context, double width, double height, UiButtonKind kind, bool isHovered, bool isDown, bool isSelected)
     {
-        double light = (isDown ? 0.78 : 1) * (isHovered && !isSelected ? 1.25 : 1);
         if (kind == UiButtonKind.TopTab)
         {
-            if (!isSelected && !isHovered) return;
-            FillVertical(context, 0, 0, width, height, S(4), With([button[0] * 1.2, button[1] * 1.2, button[2] * 1.2], isSelected ? 0.95 : 0.45), With(button, isSelected ? 0.85 : 0.3));
-            if (isSelected) FillBox(context, 0, height - S(3), width, S(3), 0, Mix(Amber, 1));
+            if (isHovered && !isSelected) FillBox(context, 0, S(4), width, height - S(8), S(4), new Color(1, 0.9, 0.75, 0.07));
+            if (isSelected) FillBox(context, S(10), height - S(3), width - S(20), S(3), S(1.5), Mix(Gold, 1));
             return;
         }
         if (kind == UiButtonKind.Tab)
         {
-            if (!isSelected && !isHovered) return;
-            FillVertical(context, 0, 0, width, height, S(3), With([button[0] * 1.2, button[1] * 1.2, button[2] * 1.2], isSelected ? 0.95 : 0.5), With(button, isSelected ? 0.85 : 0.4));
-            if (isSelected) FillBox(context, 0, S(3), S(3), height - S(6), S(1), Mix(Amber, 1));
+            if (isSelected) FillBox(context, 0, 0, width, height, S(4), With(button, 0.9));
+            else if (isHovered) FillBox(context, 0, 0, width, height, S(4), new Color(1, 0.9, 0.75, 0.07));
+            if (isSelected) FillBox(context, 0, S(5), S(3), height - S(10), S(1.5), Mix(Gold, 1));
             return;
         }
+        double light = (isDown ? 0.8 : 1) * (isHovered && !isSelected ? 1.2 : 1);
         var color = kind == UiButtonKind.Primary ? primary : button;
-        FillVertical(context, 0, 0, width, height, S(4), Mix(color, 1.18 * light), Mix(color, 0.72 * light));
-        Border(context, 0, 0, width, height, S(4), S(1), new Color(0.03, 0.01, 0, 0.85));
-        FillBox(context, S(3), S(1), width - S(6), S(1), 0, new Color(1, 0.88, 0.65, 0.3));
-        if (width > S(44) && height > S(22))
-        {
-            context.Save();
-            context.LineCap = LineCap.Round;
-            context.SetDash([S(4), S(3.6)], 0);
-            Box(context, S(4), S(4), width - S(8), height - S(8), S(2));
-            context.LineWidth = S(1);
-            context.SetSourceRGBA(thread[0], thread[1], thread[2], isHovered ? 0.85 : 0.5);
-            context.Stroke();
-            context.Restore();
-        }
-        if (isSelected) Border(context, S(1), S(1), width - S(2), height - S(2), S(4), S(2), Mix(Amber, 1));
+        FillVertical(context, 0, 0, width, height, S(4), Mix(color, 1.12 * light), Mix(color, 0.86 * light));
+        Border(context, 0, 0, width, height, S(4), S(1), new Color(0.03, 0.01, 0, 0.8));
+        Border(context, S(1), S(1), width - S(2), height - S(2), S(3.5), S(1), With(metal, kind == UiButtonKind.Primary ? 0.65 : 0.3));
+        if (isSelected) Border(context, S(1), S(1), width - S(2), height - S(2), S(4), S(2), Mix(Gold, 1));
+    }
+
+    public override void DrawKey(Context context, double x, double y, double width, double height)
+    {
+        // Light like the keys of an old typewriter, and a little higher than what is around it.
+        FillBox(context, x, y + S(2), width, height - S(2), S(4), Mix(thread, 0.45));
+        FillVertical(context, x, y, width, height - S(3), S(4), Mix(Ivory, 0.97), Mix(Ivory, 0.84));
+        Border(context, x, y, width, height - S(3), S(4), S(1), new Color(0.12, 0.07, 0.03, 0.5));
     }
 
     public override void DrawSwitch(Context context, double width, double height, bool isOn, bool isHovered)
     {
-        DrawInset(context, 0, 0, width, height);
-        if (isOn) FillVertical(context, S(2), S(2), width - S(4), height - S(4), S(3), Mix(Amber, 0.9), Mix(Amber, 0.55));
+        DrawInput(context, 0, 0, width, height);
+        if (isOn) FillVertical(context, S(2), S(2), width - S(4), height - S(4), S(3), Mix(Gold, 0.85), Mix(Gold, 0.62));
         double knob = height - S(4), x = isOn ? width - knob - S(2) : S(2);
         DrawStud(context, x + knob / 2, height / 2, knob / 2 - S(isHovered ? 0 : 1));
     }
@@ -398,13 +398,13 @@ public class LeatherLook(LeatherColors colors) : UiLook
     /// <summary>The small box of the game when it is switched on.</summary>
     public void DrawChecked(Context context, double size, double alpha)
     {
-        FillVertical(context, 0, 0, size, size, S(2), With(Amber, 0.95 * alpha), With([Amber[0] * 0.6, Amber[1] * 0.55, Amber[2] * 0.5], 0.95 * alpha));
+        FillVertical(context, 0, 0, size, size, S(2), With(Gold, 0.95 * alpha), With([Gold[0] * 0.6, Gold[1] * 0.55, Gold[2] * 0.5], 0.95 * alpha));
         Border(context, 0, 0, size, size, S(2), S(1), new Color(0, 0, 0, 0.6));
     }
 
     public override void DrawHandle(Context context, double width, double height)
     {
-        FillVertical(context, 0, 0, width, height, S(4), Mix(button, 1.5), Mix(button, 1.05));
+        FillVertical(context, 0, 0, width, height, S(4), Mix(thread, 0.62), Mix(thread, 0.5));
         Border(context, 0, 0, width, height, S(4), S(1), new Color(0.03, 0.01, 0, 0.8));
         if (width < S(8)) return;
         FillBox(context, width / 2 - S(0.5), S(5), S(1), Math.Max(0, height - S(10)), 0, With(thread, 0.5));

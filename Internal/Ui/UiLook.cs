@@ -28,7 +28,7 @@ public enum UiButtonKind
 public abstract class UiLook
 {
     /// <summary>The look that counts for every window.</summary>
-    public static UiLook Current { get; internal set; } = new LeatherLook(LeatherLook.Dusk);
+    public static UiLook Current { get; internal set; } = new LeatherLook(LeatherLook.Calm);
 
     private static readonly AssetLocation Logo = new("trkscore", "gui/logo.png");
     private const int LogoSize = 128;
@@ -59,10 +59,15 @@ public abstract class UiLook
 
     public CairoFont Muted => Font(13.5, MutedColor);
 
+    public CairoFont KeyFont => Font(13, [0.16, 0.1, 0.06, 1], weight: FontWeight.Bold);
+
+    /// <summary>A short name with an explanation below it.</summary>
+    public CairoFont Name => Font(15.5, TextColor, weight: FontWeight.Bold);
+
     public CairoFont ButtonFont => Font(15, TextColor, weight: FontWeight.Bold);
 
     /// <summary>Behind the explanations that appear under the mouse pointer. Nothing shines through, they lie on other text.</summary>
-    public TextBackground HintBackground => new() { FillColor = [0.06, 0.055, 0.085, 0.97], BorderColor = [AccentColor[0], AccentColor[1], AccentColor[2], 0.6], BorderWidth = 1, Padding = 8 };
+    public TextBackground HintBackground => new() { FillColor = [0.075, 0.05, 0.035, 0.97], BorderColor = [AccentColor[0], AccentColor[1], AccentColor[2], 0.6], BorderWidth = 1, Padding = 8 };
 
     /// <summary>The window itself, with the part for the title on top.</summary>
     public abstract void DrawWindow(Context context, ICoreClientAPI api, double width, double height, double titleHeight);
@@ -70,9 +75,15 @@ public abstract class UiLook
     /// <summary>A lowered area, for lists, groups and input fields.</summary>
     public abstract void DrawInset(Context context, double x, double y, double width, double height);
 
+    /// <summary>Something to type or choose in. It has to be seen on a lowered area as well.</summary>
+    public virtual void DrawInput(Context context, double x, double y, double width, double height) => DrawInset(context, x, y, width, height);
+
     public abstract void DrawButton(Context context, double width, double height, UiButtonKind kind, bool isHovered, bool isDown, bool isSelected);
 
     public abstract void DrawSwitch(Context context, double width, double height, bool isOn, bool isHovered);
+
+    /// <summary>The cap of a key on the keyboard. The letter comes on top, in KeyFont.</summary>
+    public abstract void DrawKey(Context context, double x, double y, double width, double height);
 
     /// <summary>The part of the scrollbar that moves.</summary>
     public abstract void DrawHandle(Context context, double width, double height);
@@ -109,6 +120,14 @@ public abstract class UiLook
         fade.AddColorStop(1, With(AccentColor, 0));
         context.Rectangle(x, y, width, Math.Max(1, S(1)));
         context.SetSource(fade);
+        context.Fill();
+    }
+
+    /// <summary>Between two rows of a list. It should hardly be seen.</summary>
+    public virtual void DrawDivider(Context context, double x, double y, double width)
+    {
+        context.Rectangle(x, y, width, Math.Max(1, S(1)));
+        context.SetSourceRGBA(MutedColor[0], MutedColor[1], MutedColor[2], 0.16);
         context.Fill();
     }
 

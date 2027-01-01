@@ -168,7 +168,6 @@
   "window-tips": "So geht es",
   "window-commands-about": "Diese Befehle kannst du in den Chat schreiben. Was darunter steht, gehört hinter den Befehl, und | trennt die Möglichkeiten.",
   "window-admins": "Das sehen nur Admins. Eine Änderung gilt sofort und für alle Spieler auf dem Server.",
-  "window-default": "Standard: {0}",
   "window-on": "an",
   "window-off": "aus",
   "choice-privilege": "Recht: {0}",
@@ -196,5 +195,10 @@
   "choice-ConsoleLogo-off": "Ohne Logo",
   "window-own-about": "Das gilt nur für dich. Andere Spieler merken davon nichts.",
   "window-for-admins": "Nur Admins:",
-  "window-admin-commands": "Für Admins"
+  "window-admin-commands": "Für Admins",
+  "window-key-about": "öffnet dieses Fenster",
+  "window-standard": "Standard ist {0}",
+  "window-point-overview": "Jede Mod hat links ihre eigene Seite. Dort steht, was sie kann.",
+  "window-point": "Oben wechselst du zwischen den Themen dieser Mod.",
+  "window-point-setting": "Zeig mit der Maus auf eine Einstellung, dann steht hier mehr dazu."
 }

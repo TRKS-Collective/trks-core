@@ -68,7 +68,7 @@ int radius = settings.Current.Radius;
 - `Reloaded` runs after every reload with the changed settings, and can add a line to the answer.
 - Add a text `setting-{name}` for each value, with the section in front, as in `setting-Homes.MaxHomes`. It explains the setting to admins.
 - The TRKS window shows more if you add it. All of it is optional: `name-{name}` is a short name above the explanation, `unit-{name}` is the unit next to a number, `choice-{name}-{value}` is what admins read for one of the words, and `[SettingGroup("rules")]` puts a setting or a whole section on a page of its own with the title `group-rules`.
-- The page of your mod starts with the text `about`, followed by the hints `tip-1` and `tip-1-text`, `tip-2` and `tip-2-text` and so on.
+- The page of your mod starts with the text `about`, followed by the hints `tip-1` and `tip-1-text`, `tip-2` and `tip-2-text` and so on. With `tip-1-key`, the code of a hotkey, the window draws the key that the player has set for it in front of the text.
 - After `ModCommands.UseSettings` admins change numbers, words and switches with `/op-trks {name} {setting} {value}`. Lists only change in the file.
 - `[SettingRange(min, max)]`, `[SettingChoices("a", "b")]` and `[SettingPrivilege]` say which values that command accepts. Values in the file are not checked, so your code should still handle odd ones.
 

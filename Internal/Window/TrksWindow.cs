@@ -15,7 +15,10 @@ namespace TrksCore.Internal.Window;
 public sealed class TrksWindow : UiWindow
 {
     private const string SharedKey = "trkscore-window-buttons", SwitchesKey = "trkscore-window-switches", Overview = "";
-    private const double NavigationWidth = 168, Gap = 20, PageWidth = 620, PageHeight = 470;
+    private const double NavigationWidth = 168, Gap = 14, PageWidth = 640, PageHeight = 530, FooterHeight = 42;
+
+    /// <summary>The field at the bottom that explains what the pointer is on, and the space around text in the dark fields.</summary>
+    private const double ExplanationHeight = 52, Space = 16, RowSpace = 12;
 
     // The pages of a mod. All others have the name of a group of settings.
     private const string Start = "", OwnTab = "+", CommandsTab = "/", GeneralTab = "*";
@@ -55,7 +58,7 @@ public sealed class TrksWindow : UiWindow
 
     protected override string Title => Text("window-title");
 
-    protected override (double Width, double Height) ContentSize => (NavigationWidth + Gap + PageWidth, PageHeight + 44);
+    protected override (double Width, double Height) ContentSize => (NavigationWidth + Gap + PageWidth, PageHeight + FooterHeight);
 
     /// <summary>Takes what the server sent. Parts that are already there only get new values, so nobody is interrupted while typing.</summary>
     public void Update(WindowContent newContent)
@@ -111,7 +114,7 @@ public sealed class TrksWindow : UiWindow
 
     /// <summary>Everything that decides which parts the window has. Without the values.</summary>
     private static IEnumerable<object> Layout(WindowContent content)
-        => content.Mods.SelectMany(mod => mod.Settings.Select(setting => (object)(mod.Id, setting.Path, setting.Restart, setting.Default)).Prepend((mod.Id, mod.Name, mod.Version, mod.Update, mod.Commands.Count)));
+        => content.Mods.SelectMany(mod => mod.Settings.Select(setting => (object)(mod.Id, setting.Path, setting.Restart)).Prepend((mod.Id, mod.Name, mod.Version, mod.Update, mod.Commands.Count)));
 
     protected override void Build(UiPage area)
     {
@@ -126,43 +129,62 @@ public sealed class TrksWindow : UiWindow
         if (Selected is { } mod) BuildMod(area, mod);
         else BuildOverview(area);
 
-        area.ChangingText(0, PageHeight + 6, area.Width, 42, "", key: "answer");
+        const double x = NavigationWidth + Gap, top = PageHeight - ExplanationHeight;
+        area.Inset(x, top, PageWidth, ExplanationHeight);
+        area.ChangingText(x + Space + 6, top + 8, PageWidth - 2 * Space - 12, ExplanationHeight - 10, "", UiLook.Current.Muted, "explanation");
         ShowAnswer();
+
+        const double footer = PageHeight + 10;
+        double keys = area.Keys(x, footer + 4, WindowClient.HotkeyCode);
+        if (keys > 0) area.Muted(x + keys + 10, footer + 7, 260, Text("window-key-about"));
+        area.Button(area.Width - 120, footer, 120, Text("window-website"), () => OpenLink("https://trks-collective.dev"));
+        area.Button(area.Width - 250, footer, 120, "Discord", () => OpenLink("https://discord.gg/jAdVBVCfq"));
     }
+
+    /// <summary>The dark field that everything to read lies in. Its rows are as wide as the field, with Space in front of the text.</summary>
+    private void Field(UiPage area, double top, Action<UiPage> build)
+    {
+        const double x = NavigationWidth + Gap, border = 6;
+        double height = PageHeight - ExplanationHeight - 8 - top;
+        area.Inset(x, top, PageWidth, height);
+        Scroll(area, x + border, top + border, PageWidth - 2 * border, height - 2 * border, build);
+    }
+
+    private void Explain(string text) => ShowText(text, UiLook.Current.MutedColor);
 
     private void BuildOverview(UiPage area)
     {
-        const double x = NavigationWidth + Gap, bottom = PageHeight - 46;
-        Scroll(area, x, 0, PageWidth, bottom, list =>
+        double top = area.Text(NavigationWidth + Gap, 2, PageWidth, Text("window-welcome"), UiLook.Current.Heading) + 12;
+        Field(area, top, list =>
         {
-            double y = list.Heading(0, 0, list.Width, Text("window-welcome"));
-            y += list.Text(0, y, list.Width, Text("window-about")) + 16;
-            foreach (var mod in content.Mods) y += BuildCard(list, y, mod) + 8;
+            double y = 4 + list.Text(Space, 4, list.Width - 2 * Space, Text("window-about")) + RowSpace;
+            foreach (var mod in content.Mods)
+            {
+                list.Divider(Space, y, list.Width - 2 * Space);
+                y += BuildCard(list, y, mod);
+            }
         });
-        area.Button(x, PageHeight - 32, 150, "Discord", () => OpenLink("https://discord.gg/jAdVBVCfq"));
-        area.Button(x + 160, PageHeight - 32, 150, Text("window-website"), () => OpenLink("https://trks-collective.dev"));
     }
 
     /// <summary>A mod on the first page, with a button that leads to its own page.</summary>
     private double BuildCard(UiPage list, double y, WindowMod mod)
     {
-        const double space = 14, button = 110;
-        double textWidth = list.Width - button - 3 * space, aboutHeight = mod.About == "" ? 0 : list.HeightOf(mod.About, UiLook.Current.Muted, textWidth);
-        double height = Math.Max(52, 22 + aboutHeight + 24);
-        list.Inset(0, y, list.Width, height);
-        list.Text(space, y + 10, textWidth, mod.Name, UiLook.Current.ButtonFont);
+        const double button = 110;
+        double textWidth = list.Width - button - 3 * Space, aboutHeight = mod.About == "" ? 0 : list.HeightOf(mod.About, UiLook.Current.Muted, textWidth);
+        double height = Math.Max(56, 22 + aboutHeight + 2 * RowSpace);
+        list.Text(Space, y + RowSpace, textWidth, mod.Name, UiLook.Current.Name);
         string version = mod.Update == "" ? "v" + mod.Version : Text("window-update", mod.Version, mod.Update);
-        list.Text(space, y + 10, textWidth, version, mod.Update == "" ? UiLook.Current.Muted : UiLook.Current.Muted.WithColor(UiLook.Current.AccentColor), EnumTextOrientation.Right);
-        if (mod.About != "") list.Muted(space, y + 34, textWidth, mod.About);
-        list.Button(list.Width - space - button, y + height / 2 - 16, button, Text("window-open"), () => Show(mod.Id));
+        list.Text(Space, y + RowSpace + 1, textWidth, version, mod.Update == "" ? UiLook.Current.Muted : UiLook.Current.Muted.WithColor(UiLook.Current.AccentColor), EnumTextOrientation.Right);
+        if (mod.About != "") list.Muted(Space, y + RowSpace + 22, textWidth, mod.About);
+        list.Button(list.Width - Space - button, y + height / 2 - 16, button, Text("window-open"), () => Show(mod.Id));
         return height;
     }
 
     private void BuildMod(UiPage area, WindowMod mod)
     {
         const double x = NavigationWidth + Gap;
-        double top = area.Heading(x, 0, PageWidth, mod.Name);
-        area.Text(x, 4, PageWidth, "v" + mod.Version, UiLook.Current.Muted, EnumTextOrientation.Right);
+        double top = area.Text(x, 2, PageWidth, mod.Name, UiLook.Current.Heading) + 8;
+        area.Text(x, 6, PageWidth, "v" + mod.Version, UiLook.Current.Muted, EnumTextOrientation.Right);
 
         var tabs = new List<(string, string)> { (Start, Text("window-tab-start")) };
         if (OwnSwitches(mod).Count > 0) tabs.Add((OwnTab, Text("window-own")));
@@ -171,9 +193,9 @@ public sealed class TrksWindow : UiWindow
         // Everything from here on is for admins, other players do not get it from the server.
         string? firstGroup = mod.Settings.Count == 0 ? null : mod.Settings[0].Group == "" ? GeneralTab : mod.Settings[0].Group;
         if (!tabs.Exists(entry => entry.Item1 == tab)) tab = Start;
-        top += area.Tabs(x, top - 4, PageWidth, tabs, tab, ShowTab, firstGroup, Text("window-for-admins")) - 4;
+        top += area.Tabs(x, top, PageWidth, tabs, tab, ShowTab, firstGroup, Text("window-for-admins"));
 
-        Scroll(area, x, top, PageWidth, PageHeight - top, list =>
+        Field(area, top, list =>
         {
             if (tab == Start) BuildStart(list, mod);
             else if (tab == OwnTab) BuildOwn(list, mod);
@@ -185,29 +207,32 @@ public sealed class TrksWindow : UiWindow
     /// <summary>What the mod is for, its windows, and how it works.</summary>
     private void BuildStart(UiPage list, WindowMod mod)
     {
-        double y = 0;
-        if (mod.About != "") y += list.Text(0, y, list.Width, mod.About) + 14;
+        double y = 4, inner = list.Width - 2 * Space;
+        if (mod.About != "") y += list.Text(Space, y, inner, mod.About) + RowSpace;
         foreach (var button in AvailableButtons.Where(button => button.ModId == mod.Id))
         {
-            const double width = 180, space = 14;
-            double textWidth = list.Width - width - 3 * space, textHeight = list.HeightOf(button.Text(), UiLook.Current.Muted, textWidth), height = Math.Max(50, textHeight + 20);
-            list.Inset(0, y, list.Width, height);
-            list.Muted(space, y + (height - textHeight) / 2, textWidth, button.Text());
-            list.Button(list.Width - space - width, y + height / 2 - 16, width, button.Name(), () => Open(button), UiButtonKind.Primary);
-            y += height + 8;
+            const double width = 180;
+            double textWidth = inner - width - Space, textHeight = list.HeightOf(button.Text(), UiLook.Current.Muted, textWidth), height = Math.Max(32, textHeight) + 2 * RowSpace;
+            list.Divider(Space, y, inner);
+            list.Muted(Space, y + (height - textHeight) / 2, textWidth, button.Text());
+            list.Button(list.Width - Space - width, y + height / 2 - 16, width, button.Name(), () => Open(button), UiButtonKind.Primary);
+            y += height;
         }
 
-        if (mod.Tips.Count > 0) y += list.Heading(0, y + 6, list.Width, Text("window-tips")) + 6;
+        if (mod.Tips.Count > 0)
+        {
+            list.Divider(Space, y, inner);
+            y += RowSpace;
+            y += list.Text(Space, y, inner, Text("window-tips"), UiLook.Current.Heading) + RowSpace;
+        }
         foreach (var tip in mod.Tips)
         {
-            const double space = 14;
-            double width = list.Width - 2 * space, height = list.HeightOf(tip.Text, UiLook.Current.Muted, width) + 42;
-            list.Inset(0, y, list.Width, height);
-            list.Text(space, y + 10, width, tip.Name, UiLook.Current.ButtonFont);
-            list.Muted(space, y + 31, width, tip.Text);
-            y += height + 8;
+            list.Text(Space, y, inner, tip.Name, UiLook.Current.Name);
+            double keys = tip.Hotkey == "" ? 0 : list.Keys(Space, y + 24, tip.Hotkey);
+            double left = keys > 0 ? Space + keys + 12 : Space;
+            y += 22 + Math.Max(keys > 0 ? 28 : 0, list.Muted(left, y + 22, list.Width - Space - left, tip.Text)) + RowSpace;
         }
-        if (y == 0) list.Text(0, 0, list.Width, Text("window-nothing"));
+        if (mod.About == "" && mod.Tips.Count == 0) list.Text(Space, y, inner, Text("window-nothing"));
     }
 
     private List<WindowSwitch> OwnSwitches(WindowMod mod) => Switches(capi).Where(own => own.ModId == mod.Id && own.IsAvailable?.Invoke() != false).ToList();
@@ -215,86 +240,84 @@ public sealed class TrksWindow : UiWindow
     /// <summary>What a player sets for themselves.</summary>
     private void BuildOwn(UiPage list, WindowMod mod)
     {
-        double y = list.Muted(0, 0, list.Width, Text("window-own-about")) + 12;
-        foreach (var own in OwnSwitches(mod)) y += BuildSwitch(list, y, own) + 8;
+        double y = 4 + list.Muted(Space, 4, list.Width - 2 * Space, Text("window-own-about")) + RowSpace;
+        foreach (var own in OwnSwitches(mod))
+        {
+            list.Divider(Space, y, list.Width - 2 * Space);
+            y += BuildSwitch(list, y, own);
+        }
     }
 
     private static void BuildCommands(UiPage list, WindowMod mod)
     {
-        double y = list.Muted(0, 0, list.Width, Text("window-commands-about")) + 12;
+        double inner = list.Width - 2 * Space, y = 4 + list.Muted(Space, 4, inner, Text("window-commands-about")) + RowSpace;
         bool isAdminPart = false;
         foreach (var command in mod.Commands)
         {
+            list.Divider(Space, y, inner);
+            y += RowSpace;
             if (command.IsForAdmins && !isAdminPart)
             {
                 isAdminPart = true;
-                y += list.Heading(0, y + 6, list.Width, Text("window-admin-commands")) + 6;
+                y += list.Text(Space, y, inner, Text("window-admin-commands"), UiLook.Current.Heading) + RowSpace;
             }
-            const double space = 14;
-            double width = list.Width - 2 * space, top = y;
-            double textHeight = list.HeightOf(command.Text, UiLook.Current.Text, width), syntaxHeight = command.Syntax == "" ? 0 : list.HeightOf(command.Syntax, UiLook.Current.Muted, width) + 4;
-            double height = 22 + textHeight + syntaxHeight + 20;
-            list.Inset(0, y, list.Width, height);
-            list.Text(space, top + 9, width, command.Name, UiLook.Current.ButtonFont.WithColor(UiLook.Current.AccentColor));
-            list.Text(space, top + 31, width, command.Text);
-            if (command.Syntax != "") list.Muted(space, top + 31 + textHeight + 4, width, command.Syntax);
-            y += height + 8;
+            list.Text(Space, y, inner, command.Name, UiLook.Current.Name);
+            y += 22;
+            y += list.Text(Space, y, inner, command.Text, UiLook.Current.Muted.WithColor(UiLook.Current.TextColor)) + 2;
+            if (command.Syntax != "") y += list.Muted(Space, y, inner, command.Syntax);
+            y += RowSpace;
         }
     }
 
     private void BuildSettings(UiPage list, WindowMod mod, IEnumerable<WindowSetting> settings)
     {
-        double y = list.Muted(0, 0, list.Width, Text("window-admins")) + 12;
+        double inner = list.Width - 2 * Space, y = 4 + list.Muted(Space, 4, inner, Text("window-admins")) + RowSpace;
         string section = "";
         foreach (var setting in settings)
         {
+            list.Divider(Space, y, inner);
             if (setting.Section != section)
             {
                 section = setting.Section;
-                y += list.Heading(0, y + 6, list.Width, section) + 6;
+                y += RowSpace;
+                y += list.Text(Space, y, inner, section, UiLook.Current.Heading) + 4;
             }
-            y += BuildSetting(list, y, mod, setting) + 8;
+            y += BuildSetting(list, y, mod, setting);
         }
     }
 
     /// <returns>The height of the row.</returns>
     private static double BuildSwitch(UiPage list, double y, WindowSwitch own)
     {
-        const double space = 14;
-        double textWidth = list.Width - UiSwitch.Width - 3 * space, textHeight = list.HeightOf(own.Text(), UiLook.Current.Text, textWidth);
-        double height = Math.Max(46, textHeight + 18), middle = y + height / 2;
-
-        list.Inset(0, y, list.Width, height);
-        list.Text(space, middle - textHeight / 2, textWidth, own.Text());
-        list.Switch(list.Width - space - UiSwitch.Width, middle - UiSwitch.Height / 2, own.IsOn(), own.Set);
+        double textWidth = list.Width - UiSwitch.Width - 3 * Space, textHeight = list.HeightOf(own.Text(), UiLook.Current.Text, textWidth);
+        double height = textHeight + 2 * RowSpace, middle = y + height / 2;
+        list.Row(4, y + 2, list.Width - 8, height - 3, () => { });
+        list.Text(Space, middle - textHeight / 2, textWidth, own.Text());
+        list.Switch(list.Width - Space - UiSwitch.Width, middle - UiSwitch.Height / 2, own.IsOn(), own.Set);
         return height;
     }
 
-    /// <summary>A short name with the explanation below, and on the right what the admin changes.</summary>
+    /// <summary>A short name with the explanation below, and on the right what the admin changes. More about it is in the field at the bottom.</summary>
     /// <returns>The height of the row.</returns>
     private double BuildSetting(UiPage list, double y, WindowMod mod, WindowSetting setting)
     {
-        const double control = 170, space = 14;
-        double textWidth = list.Width - control - 3 * space;
+        double control = setting.Kind switch { WindowSettingKind.Switch => UiSwitch.Width, WindowSettingKind.Number => 140, _ => 180 };
+        double textWidth = list.Width - control - 3 * Space;
         var look = UiLook.Current;
         string name = setting.Name == "" ? setting.Text : setting.Name, explanation = setting.Name == "" ? "" : setting.Text;
-        string note = string.Join("  ·  ", new[] { setting.Default, setting.Restart }.Where(part => part != ""));
-        var nameFont = setting.Name == "" ? look.Text : look.ButtonFont;
-        double nameHeight = list.HeightOf(name, nameFont, textWidth) + (explanation == "" ? 0 : 3), explanationHeight = explanation == "" ? 0 : list.HeightOf(explanation, look.Muted, textWidth);
-        double noteHeight = note == "" ? 0 : list.HeightOf(note, look.Muted, textWidth) + 3, textHeight = nameHeight + explanationHeight + noteHeight;
-        double height = Math.Max(48, textHeight + 20), middle = y + height / 2, right = list.Width - space - control, top = middle - textHeight / 2;
+        var nameFont = setting.Name == "" ? look.Text : look.Name;
+        double nameHeight = list.HeightOf(name, nameFont, textWidth) + (explanation == "" ? 0 : 2), textHeight = nameHeight + (explanation == "" ? 0 : list.HeightOf(explanation, look.Muted, textWidth));
+        double height = Math.Max(30, textHeight) + 2 * RowSpace - 4, middle = y + height / 2, right = list.Width - Space - control, top = middle - textHeight / 2;
 
-        list.Inset(0, y, list.Width, height);
-        list.Text(space, top, textWidth, name, nameFont);
-        if (explanation != "") list.Muted(space, top + nameHeight, textWidth, explanation);
-        if (note != "") list.Text(space, top + nameHeight + explanationHeight + 3, textWidth, note, look.Muted.WithColor(look.AccentColor));
-        list.Hint(0, y, right, height, setting.Hint);
+        list.Row(4, y + 2, list.Width - 8, height - 3, () => Explain($"{name}: {setting.Hint}\n{setting.Restart}"));
+        list.Text(Space, top, textWidth, name, nameFont);
+        if (explanation != "") list.Muted(Space, top + nameHeight, textWidth, explanation);
 
         void Change(string value) => send(new WindowChange { ModId = mod.Id, Path = setting.Path, Value = value });
         switch (setting.Kind)
         {
             case WindowSettingKind.Switch:
-                list.Switch(list.Width - space - UiSwitch.Width, middle - UiSwitch.Height / 2, setting.Value == "true", isOn => Change(isOn ? "true" : "false"), setting.Path);
+                list.Switch(list.Width - Space - UiSwitch.Width, middle - UiSwitch.Height / 2, setting.Value == "true", isOn => Change(isOn ? "true" : "false"), setting.Path);
                 break;
             case WindowSettingKind.Choice:
                 list.Choice(right, middle - 15, control, setting.Choices, setting.Value, Change, setting.Path, setting.ChoiceNames.Count == setting.Choices.Count ? setting.ChoiceNames : null);
@@ -311,7 +334,19 @@ public sealed class TrksWindow : UiWindow
         return height;
     }
 
-    private void ShowAnswer() => ShowMessage(answer, isError, "answer");
+    /// <summary>The answer of the server if there is one, otherwise what the field at the bottom is for.</summary>
+    private void ShowAnswer()
+    {
+        if (answer != "") ShowMessage(answer, isError, "explanation");
+        else Explain(Text(Selected == null ? "window-point-overview" : tab is Start or OwnTab or CommandsTab ? "window-point" : "window-point-setting"));
+    }
+
+    private void ShowText(string text, double[] color)
+    {
+        if (Page?.Get<GuiElementDynamicText>("explanation") is not { } line) return;
+        line.Font.Color = color;
+        line.SetNewText(text, forceRedraw: true);
+    }
 
     private void Open(WindowButton button)
     {

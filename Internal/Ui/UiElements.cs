@@ -130,13 +130,50 @@ public sealed class UiButton(ICoreClientAPI capi, ElementBounds bounds, string t
         if (!Enabled) context.PushGroup();
         look.DrawButton(context, width, height, kind, IsHovered, IsDown, IsSelected);
         double space = scaled(isTab ? 14 : 8);
-        DrawText(context, look.ButtonFont, text, space, width - 2 * space, height, isTab ? 0 : 0.5);
+        var font = look.ButtonFont;
+        if (kind is UiButtonKind.Tab or UiButtonKind.TopTab && !IsSelected && !IsHovered) font.WithColor([look.TextColor[0], look.TextColor[1], look.TextColor[2], 0.72]);
+        DrawText(context, font, text, space, width - 2 * space, height, isTab ? 0 : 0.5);
         if (Enabled) return;
         context.PopGroupToSource();
         context.PaintWithAlpha(0.4);
     }
 
     protected override void OnClick(int x) => onClick();
+}
+
+/// <summary>A row of a list that gets a little lighter under the mouse pointer and tells the window about it.</summary>
+public sealed class UiRow(ICoreClientAPI capi, ElementBounds bounds, Action onPointed) : GuiElement(capi, bounds)
+{
+    private LoadedTexture? light;
+    private bool wasPointed;
+
+    public override void ComposeElements(Context ctxStatic, ImageSurface surface) => Bounds.CalcWorldBounds();
+
+    public override void RenderInteractiveElements(float deltaTime)
+    {
+        bool isPointed = IsPositionInside(api.Input.MouseX, api.Input.MouseY);
+        if (isPointed && !wasPointed) onPointed();
+        wasPointed = isPointed;
+        if (!isPointed) return;
+        if (light == null)
+        {
+            light = new LoadedTexture(api);
+            using var image = new ImageSurface(Format.Argb32, Math.Max(1, Bounds.OuterWidthInt), Math.Max(1, Bounds.OuterHeightInt));
+            using var context = genContext(image);
+            RoundRectangle(context, 0, 0, image.Width, image.Height, scaled(4));
+            context.SetSourceRGBA(1, 0.88, 0.68, 0.07);
+            context.Fill();
+            generateTexture(image, ref light);
+        }
+        api.Render.Render2DTexturePremultipliedAlpha(light.TextureId, (int)Bounds.renderX, (int)Bounds.renderY, light.Width, light.Height);
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        light?.Dispose();
+        light = null;
+    }
 }
 
 /// <summary>On or off.</summary>
@@ -168,7 +205,7 @@ public sealed class UiChoice(ICoreClientAPI capi, ElementBounds bounds, IReadOnl
     protected override void Draw(Context context, double width, double height)
     {
         var look = UiLook.Current;
-        look.DrawInset(context, 0, 0, width, height);
+        look.DrawInput(context, 0, 0, width, height);
         double arrow = scaled(24);
         DrawText(context, look.Text, NameOfValue, arrow, width - 2 * arrow, height, 0.5);
         var color = IsHovered ? look.AccentColor : look.MutedColor;

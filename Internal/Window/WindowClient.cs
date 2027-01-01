@@ -5,7 +5,7 @@ namespace TrksCore.Internal.Window;
 /// <summary>Client part of the TRKS window: its key and the messages to and from the server.</summary>
 internal sealed class WindowClient
 {
-    private const string HotkeyCode = "trkswindow";
+    internal const string HotkeyCode = "trkswindow";
 
     private readonly ICoreClientAPI api;
     private readonly IClientNetworkChannel channel;

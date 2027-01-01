@@ -68,6 +68,9 @@ public class WindowLine
     [ProtoMember(3)] public string Syntax { get; set; } = "";
 
     [ProtoMember(4)] public bool IsForAdmins { get; set; }
+
+    /// <summary>The code of a hotkey that belongs to it, or "". The window shows the key that the player has set.</summary>
+    [ProtoMember(5)] public string Hotkey { get; set; } = "";
 }
 
 public enum WindowSettingKind
@@ -89,7 +92,7 @@ public class WindowSetting
     [ProtoMember(4)] public string Value { get; set; } = "";
     [ProtoMember(5)] public List<string> Choices { get; set; } = new();
 
-    /// <summary>What is allowed and what the default is, for the hint under the mouse pointer.</summary>
+    /// <summary>What is allowed and what the default is, for the explanation at the bottom.</summary>
     [ProtoMember(6)] public string Hint { get; set; } = "";
 
     /// <summary>Something the admin has to know about a restart, or "".</summary>
@@ -107,9 +110,6 @@ public class WindowSetting
     /// <summary>What the player reads for each of the choices.</summary>
     [ProtoMember(11)] public List<string> ChoiceNames { get; set; } = new();
 
-    /// <summary>The default as the player reads it, or "" if the setting is on it.</summary>
-    [ProtoMember(12)] public string Default { get; set; } = "";
-
     /// <summary>What a number counts, such as "seconds", or "".</summary>
-    [ProtoMember(13)] public string Unit { get; set; } = "";
+    [ProtoMember(12)] public string Unit { get; set; } = "";
 }

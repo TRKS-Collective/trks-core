@@ -60,6 +60,34 @@ public sealed class UiPage
     public void Inset(double x, double y, double width, double height)
         => Add(new UiDrawing(capi, At(x, y, width, height), (context, left, top, width, height) => UiLook.Current.DrawInset(context, left, top, width, height)));
 
+    /// <summary>A thin line between two rows.</summary>
+    public void Divider(double x, double y, double width)
+        => Add(new UiDrawing(capi, At(x, y, width, 1), (context, left, top, width, _) => UiLook.Current.DrawDivider(context, left, top, width)));
+
+    /// <summary>A row that gets lighter under the mouse pointer. Add it before the buttons and fields that lie on it.</summary>
+    /// <param name="onPointed">Runs when the pointer comes onto it, to explain it somewhere.</param>
+    public void Row(double x, double y, double width, double height, Action onPointed)
+        => Add(new UiRow(capi, At(x, y, width, height), onPointed), isInteractive: true);
+
+    /// <summary>The caps of the keys that the player has set for something, such as "Ctrl" and "P".</summary>
+    /// <param name="hotkey">The code it was registered with.</param>
+    /// <returns>The width, or 0 if there is no such key.</returns>
+    public double Keys(double x, double y, string hotkey)
+    {
+        var mapping = capi.Input.GetHotKeyByCode(hotkey)?.CurrentMapping;
+        if (mapping == null) return 0;
+        var font = UiLook.Current.KeyFont;
+        double left = x;
+        foreach (string key in mapping.ToString().Split(" + ", StringSplitOptions.RemoveEmptyEntries))
+        {
+            double width = Math.Max(24, font.GetTextExtents(key).XAdvance / RuntimeEnv.GUIScale + 16);
+            Add(new UiDrawing(capi, At(left, y, width, 24), (context, left, top, width, height) => UiLook.Current.DrawKey(context, left, top, width, height)));
+            Text(left, y + 2.5, width + 1, key, font, EnumTextOrientation.Center);
+            left += width + 5;
+        }
+        return left - x - 5;
+    }
+
     /// <param name="share">From 0 to 1.</param>
     /// <param name="color">The colour for everything that is switched on if it is missing.</param>
     public void Bar(double x, double y, double width, double share, double[]? color = null, double height = 15)
@@ -89,8 +117,7 @@ public sealed class UiPage
             Add(new UiButton(capi, At(x + left, row, size, height), name, () => onClick(value), UiButtonKind.TopTab) { IsSelected = value == selected }, null, true);
             left += size + 2;
         }
-        Add(new UiDrawing(capi, At(x, row + height, width, 2), (context, left, top, width, _) => UiLook.Current.DrawLine(context, left, top, width)));
-        return row + height - y + 14;
+        return row + height - y + 8;
     }
 
     public UiSwitch Switch(double x, double y, bool isOn, Action<bool> onChanged, string? key = null)
@@ -122,7 +149,7 @@ public sealed class UiPage
     /// <param name="onTyped">Gets it after each letter.</param>
     public UiTextInput Input(double x, double y, double width, string value, Action<string>? onDone = null, Action<string>? onTyped = null, string? key = null, string? placeholder = null)
     {
-        Inset(x, y, width, 30);
+        Add(new UiDrawing(capi, At(x, y, width, 30), (context, left, top, width, height) => UiLook.Current.DrawInput(context, left, top, width, height)));
         var input = Add(new UiTextInput(capi, At(x + 7, y + 1, width - 14, 28), value, onDone, onTyped), key, true);
         if (placeholder != null) input.SetPlaceHolderText(placeholder);
         return input;
