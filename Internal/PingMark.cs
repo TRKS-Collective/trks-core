@@ -15,6 +15,9 @@ public sealed class PingMark : IDisposable
     public static readonly AssetLocation Sound = new("game:sounds/effect/receptionbell");
     public const float Volume = 0.4f;
 
+    // TRKS Guilds reads it under this name too, for the pings on the map.
+    private const string MutedSetting = "trks-ping-muted";
+
     private const double DotSize = 18, RingSize = 64, RingSeconds = 1.4, FadeSeconds = 0.7;
 
     private readonly ICoreClientAPI api;
@@ -46,6 +49,11 @@ public sealed class PingMark : IDisposable
         label = api.Gui.TextTexture.GenTextTexture(name, Font().WithColor(color));
         note = new LoadedTexture(api);
     }
+
+    /// <summary>What this player chose. The game saves it with its own settings.</summary>
+    public static bool HasSound(ICoreClientAPI api) => !api.Settings.Bool[MutedSetting];
+
+    public static void SetSound(ICoreClientAPI api, bool isOn) => api.Settings.Bool[MutedSetting] = !isOn;
 
     private double Age => (api.InWorldEllapsedMilliseconds - startMs) / 1000.0;
 

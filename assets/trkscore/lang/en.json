@@ -150,6 +150,7 @@
   "window-about": "Here is everything that the TRKS mods bring to this server. Choose a mod on the left.",
   "window-update": "v{0}, new: v{1}",
   "window-website": "Website",
+  "window-own": "Just for you",
   "window-settings": "Settings",
   "window-nothing": "This mod has no window of its own. Only admins see its settings.",
   "window-restart": "Counts after a restart of the server",

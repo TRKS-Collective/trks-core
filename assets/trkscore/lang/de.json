@@ -150,6 +150,7 @@
   "window-about": "Hier findest du alles, was die TRKS-Mods auf diesem Server mitbringen. Links wählst du eine Mod aus.",
   "window-update": "v{0}, neu: v{1}",
   "window-website": "Webseite",
+  "window-own": "Nur für dich",
   "window-settings": "Einstellungen",
   "window-nothing": "Diese Mod läuft ohne eigenes Fenster. Ihre Einstellungen sehen nur Admins.",
   "window-restart": "Gilt nach einem Neustart des Servers",
