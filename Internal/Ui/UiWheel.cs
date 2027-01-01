@@ -29,7 +29,7 @@ public abstract class UiWheel(ICoreClientAPI capi) : GuiDialog(capi)
     /// <summary>Half of the size of the parts, without the leather around them.</summary>
     internal const double OuterRadius = 212, EdgeWidth = 13, InnerRadius = 104, InnerEdge = 8;
 
-    private const double Size = 448, IconSize = 13, TextWidth = 100, AboutWidth = 152;
+    private const double Size = 448, IconSize = 13, MaxTextWidth = 82, AboutWidth = 152;
     private const int Middle = -1, Outside = -2;
 
     private IReadOnlyList<UiWheelPart> parts = [];
@@ -145,14 +145,16 @@ public abstract class UiWheel(ICoreClientAPI capi) : GuiDialog(capi)
         PaintGround(context, look, x, y);
         if (lit >= 0) look.DrawWheelPart(context, x, y, parts.Count, lit);
 
-        double radius = GuiElement.scaled((InnerRadius + InnerEdge + OuterRadius - EdgeWidth) / 2);
+        // With many parts the names have less room.
+        const double middleOfParts = (InnerRadius + InnerEdge + OuterRadius - EdgeWidth) / 2;
+        double radius = GuiElement.scaled(middleOfParts), textWidth = Math.Min(MaxTextWidth, 2 * Math.PI * middleOfParts / parts.Count - 14);
         for (int i = 0; i < parts.Count; i++)
         {
             var part = parts[i];
             double angle = i * 2 * Math.PI / parts.Count, partX = x + Math.Sin(angle) * radius, partY = y - Math.Cos(angle) * radius;
             double alpha = part.IsPossible ? 1 : 0.35;
             var font = look.Name.WithFontSize(13).WithColor(Faded(look.TextColor, alpha));
-            var lines = Wrap(context, font, part.Name, TextWidth, 2);
+            var lines = Wrap(context, font, part.Name, textWidth, 2);
             double iconY = partY - GuiElement.scaled(lines.Count > 1 ? 20 : 13);
             UiIcon.Draw(context, part.Icon, partX, iconY, GuiElement.scaled(IconSize), i == lit ? look.AccentColor : look.TextColor, alpha * 0.92);
             Write(context, font, lines, partX, partY + GuiElement.scaled(lines.Count > 1 ? 15 : 16));
@@ -189,7 +191,11 @@ public abstract class UiWheel(ICoreClientAPI capi) : GuiDialog(capi)
             return;
         }
         var part = parts[hovered];
-        One(look.Muted.WithFontSize(12), middle.State == "" ? middle.Name : $"{middle.Name}, {middle.State}", -60);
+        // The circle is narrow up here. If both do not fit, the name is enough.
+        var small = look.Muted.WithFontSize(12);
+        string both = middle.State == "" ? middle.Name : $"{middle.Name}, {middle.State}";
+        small.SetupContext(context);
+        One(small, context.TextExtents(both).XAdvance <= S(AboutWidth) ? both : middle.Name, -60);
         One(look.Heading, part.Name, -35);
         One(look.Text.WithFontSize(13), part.About, 10, 4);
         One(look.Muted.WithFontSize(12), middle.Value, 62);

@@ -89,7 +89,7 @@ public class SampleWheel(ICoreClientAPI capi) : UiWheel(capi)
 }
 ```
 
-`ShowWork` changes what `Parts` returns and calls `Rebuild()`. Six to ten parts fit well.
+`ShowWork` changes what `Parts` returns and calls `Rebuild()`. Six to eleven parts fit well.
 
 ## The look
 

@@ -22,7 +22,8 @@ public enum UiIconKind
     Back,
     Target,
     Bag,
-    Ball
+    Ball,
+    Wander
 }
 
 public static class UiIcon
@@ -152,6 +153,16 @@ public static class UiIcon
                 context.Stroke();
                 context.Arc(1, 0, 0.75, Math.PI - 0.95, Math.PI + 0.95);
                 context.Stroke();
+                break;
+            case UiIconKind.Wander:
+                // A winding way with a start and an arrow at its end.
+                context.Arc(-0.75, 0.75, 0.2, 0, 2 * Math.PI);
+                context.Fill();
+                context.MoveTo(-0.4, 0.75);
+                context.CurveTo(1.5, 0.75, 0.75, -0.05, 0, 0);
+                context.CurveTo(-1.1, 0.05, -0.9, -0.65, 0.8, -0.65);
+                context.Stroke();
+                Line(context, 0.45, -1, 0.85, -0.65, 0.45, -0.3);
                 break;
         }
     }
