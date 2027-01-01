@@ -150,6 +150,11 @@ public sealed class UiRow(ICoreClientAPI capi, ElementBounds bounds, Action onPo
 
     public override void ComposeElements(Context ctxStatic, ImageSurface surface) => Bounds.CalcWorldBounds();
 
+    // It lies behind the switches and fields of its row. The game gives a click only to the first element that takes it.
+    public override void OnMouseDown(ICoreClientAPI api, MouseEvent mouse)
+    {
+    }
+
     public override void RenderInteractiveElements(float deltaTime)
     {
         bool isPointed = IsPositionInside(api.Input.MouseX, api.Input.MouseY);
