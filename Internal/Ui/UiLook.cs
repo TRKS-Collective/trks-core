@@ -25,7 +25,7 @@ public enum UiButtonKind
 public abstract class UiLook
 {
     /// <summary>The look that counts for every window.</summary>
-    public static UiLook Current { get; internal set; } = new LeatherLook(LeatherLook.Saddle);
+    public static UiLook Current { get; internal set; } = new LeatherLook(LeatherLook.Dusk);
 
     private static readonly AssetLocation Logo = new("trkscore", "gui/logo.png");
     private const int LogoSize = 128;
@@ -59,7 +59,7 @@ public abstract class UiLook
     public CairoFont ButtonFont => Font(15, TextColor, weight: FontWeight.Bold);
 
     /// <summary>Behind the explanations that appear under the mouse pointer. Nothing shines through, they lie on other text.</summary>
-    public TextBackground HintBackground => new() { FillColor = [0.07, 0.045, 0.03, 0.97], BorderColor = [AccentColor[0], AccentColor[1], AccentColor[2], 0.6], BorderWidth = 1, Padding = 8 };
+    public TextBackground HintBackground => new() { FillColor = [0.06, 0.055, 0.085, 0.97], BorderColor = [AccentColor[0], AccentColor[1], AccentColor[2], 0.6], BorderWidth = 1, Padding = 8 };
 
     /// <summary>The window itself, with the part for the title on top.</summary>
     public abstract void DrawWindow(Context context, ICoreClientAPI api, double width, double height, double titleHeight);

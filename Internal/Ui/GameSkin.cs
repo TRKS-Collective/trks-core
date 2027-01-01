@@ -21,7 +21,7 @@ public static class GameSkin
     private static readonly AssetLocation Amber = new("trkscore", "gui/amber.png"); // fills sliders
     private static AssetLocation? originalWater;
     private static Harmony? harmony;
-    private static LeatherLook look = new(LeatherLook.Saddle);
+    private static LeatherLook look = new(LeatherLook.Dusk);
 
     public static bool IsOn => harmony != null;
 
@@ -40,6 +40,8 @@ public static class GameSkin
         Patch(typeof(GuiElementTextButton), "ComposeButton", nameof(DrawButton));
         Patch(typeof(GuiElementScrollbar), nameof(GuiElementScrollbar.RecomposeHandle), nameof(DrawHandle));
         Patch(typeof(GuiElementSwitch), "genOnTexture", nameof(DrawSwitchOn));
+        Patch(typeof(GuiElementItemSlotGridBase), nameof(GuiElementItemSlotGridBase.DrawSlotBackground), nameof(DrawSpecialSlot));
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(GuiElementItemSlotGridBase), "ComposeInteractiveElements"), postfix: new HarmonyMethod(typeof(GameSkin), nameof(DrawSlots)));
     }
 
     public static void SwitchOff()
@@ -58,16 +60,16 @@ public static class GameSkin
     // Many parts of the game take their colours from there when they are painted. The arrays stay the same, because some parts keep them.
     private static void SetColors()
     {
-        double[] leather = look.LeatherColor, strap = look.StrapColor;
+        double[] leather = look.LeatherColor, belt = look.BeltColor;
         Set(nameof(GuiStyle.DialogLightBgColor), leather, 0.85);
         Set(nameof(GuiStyle.DialogDefaultBgColor), leather, 0.9);
         Set(nameof(GuiStyle.DialogStrongBgColor), leather, 1);
         Set(nameof(GuiStyle.DialogBorderColor), [0.04, 0.02, 0.01], 0.6);
         Set(nameof(GuiStyle.DialogHighlightColor), Towards(leather, 0.45), 0.9);
         Set(nameof(GuiStyle.DialogDefaultTextColor), look.TextColor, 1);
-        Set(nameof(GuiStyle.DialogSlotBackColor), Towards(leather, 0.62), 1);
-        Set(nameof(GuiStyle.DialogSlotFrontColor), [strap[0], strap[1], strap[2]], 1);
-        Set(nameof(GuiStyle.ButtonBackColor), strap, 1);
+        Set(nameof(GuiStyle.DialogSlotBackColor), look.SlotColor, 1);
+        Set(nameof(GuiStyle.DialogSlotFrontColor), belt, 1);
+        Set(nameof(GuiStyle.ButtonBackColor), belt, 1);
         Set(nameof(GuiStyle.ActiveButtonTextColor), look.AccentColor, 1);
         Set(nameof(GuiStyle.HotbarNumberTextColor), look.TextColor, 0.6);
         Set(nameof(GuiStyle.ActiveSlotColor), look.AccentColor, 1);
@@ -94,8 +96,10 @@ public static class GameSkin
     {
         var bounds = __instance.Bounds;
         bounds.CalcWorldBounds();
-        double top = ___withTitlebar ? GuiElement.scaled(GuiStyle.TitleBarHeight) - GuiElement.scaled(4) : 0;
-        look.DrawPanel(ctx, ___api, bounds.bgDrawX, bounds.bgDrawY + top, bounds.OuterWidth, bounds.OuterHeight - top - 1);
+        // The bag begins behind the belt with the title. Some windows leave little space at the border, their edge is narrower.
+        double top = ___withTitlebar ? GuiElement.scaled(GuiStyle.TitleBarHeight) / 2 : 0;
+        double edge = ___withTitlebar && bounds.fixedPaddingX > LeatherLook.EdgeWidth + 3 ? LeatherLook.EdgeWidth : 5;
+        look.DrawBag(ctx, ___api, bounds.bgDrawX, bounds.bgDrawY + top, bounds.OuterWidth, bounds.OuterHeight - top - 1, GuiElement.scaled(edge), ___withTitlebar);
         return false;
     }
 
@@ -116,13 +120,15 @@ public static class GameSkin
         }
 
         var bounds = __instance.Bounds;
-        look.DrawStrap(ctx, ___api, bounds.bgDrawX, bounds.bgDrawY, bounds.OuterWidth, bounds.OuterHeight);
+        look.DrawBelt(ctx, ___api, bounds.bgDrawX, bounds.bgDrawY, bounds.OuterWidth, bounds.OuterHeight);
+        double middle = bounds.bgDrawY + bounds.OuterHeight / 2;
+        look.DrawMedallion(ctx, bounds.bgDrawX + GuiElement.scaled(20), middle, GuiElement.scaled(9.5));
         var font = look.Title.WithFontSize(17);
         font.SetupContext(ctx);
         var extents = ctx.FontExtents;
-        double x = bounds.drawX + GuiElement.scaled(16), y = bounds.drawY + (bounds.OuterHeight + extents.Ascent - extents.Descent) / 2 - GuiElement.scaled(1);
-        ctx.SetSourceRGBA(0, 0, 0, 0.6);
-        ctx.MoveTo(x + GuiElement.scaled(1), y + GuiElement.scaled(1));
+        double x = bounds.drawX + GuiElement.scaled(36), y = middle + (extents.Ascent - extents.Descent) / 2 - GuiElement.scaled(0.5);
+        ctx.SetSourceRGBA(0, 0, 0, 0.7);
+        ctx.MoveTo(x + GuiElement.scaled(1), y + GuiElement.scaled(1.2));
         ctx.ShowText(__instance.Text());
         ctx.SetSourceRGBA(look.TextColor);
         ctx.MoveTo(x, y);
@@ -143,7 +149,7 @@ public static class GameSkin
         if (!ReferenceEquals(___bgcolor, GuiStyle.DialogDefaultBgColor) && !ReferenceEquals(___bgcolor, GuiStyle.DialogLightBgColor) && !ReferenceEquals(___bgcolor, GuiStyle.DialogStrongBgColor)) return true;
         var bounds = __instance.Bounds;
         bounds.CalcWorldBounds();
-        look.DrawPanel(ctx, ___api, bounds.bgDrawX, bounds.bgDrawY, bounds.OuterWidth, bounds.OuterHeight, hasSeam: false, alpha: ___bgcolor[3]);
+        look.DrawPanel(ctx, ___api, bounds.bgDrawX, bounds.bgDrawY, bounds.OuterWidth, bounds.OuterHeight,  ___bgcolor[3]);
         return false;
     }
 
@@ -166,6 +172,33 @@ public static class GameSkin
         ___normalText.ComposeElements(ctx, surface);
         ___normalText.Bounds.fixedY -= ___textOffsetY;
         __instance.Bounds.CalcWorldBounds();
+        return false;
+    }
+
+    private static void DrawSlots(GuiElementItemSlotGridBase __instance, ICoreClientAPI ___api)
+    {
+        int size = (int)GuiElement.scaled(GuiElementPassiveItemSlot.unscaledSlotSize);
+        using var image = new ImageSurface(Format.Argb32, size, size);
+        using var context = GuiElement.GenContext(image);
+        look.DrawSlot(context, size, size);
+        ___api.Gui.LoadOrUpdateCairoTexture(image, true, ref __instance.slotTexture);
+    }
+
+    /// <summary>Slots with a picture or a colour, such as the ones for armour and bags.</summary>
+    private static bool DrawSpecialSlot(ICoreClientAPI api, double absSlotWidth, double absSlotHeight, double[] bgcolor, Action<Context>? extraDrawing, ref int __result)
+    {
+        using var image = new ImageSurface(Format.Argb32, (int)absSlotWidth, (int)absSlotHeight);
+        using var context = GuiElement.GenContext(image);
+        look.DrawSlot(context, image.Width, image.Height, ReferenceEquals(bgcolor, GuiStyle.DialogSlotBackColor) ? null : bgcolor);
+        if (extraDrawing != null)
+        {
+            // The game paints the picture in black, which nobody would see here. So only its shape is used.
+            using var picture = new ImageSurface(Format.Argb32, image.Width, image.Height);
+            using (var pictureContext = GuiElement.GenContext(picture)) extraDrawing(pictureContext);
+            context.SetSourceRGB(0.78, 0.72, 0.68);
+            for (int i = 0; i < 2; i++) context.MaskSurface(picture, 0, 0);
+        }
+        __result = api.Gui.LoadCairoTexture(image, true);
         return false;
     }
 

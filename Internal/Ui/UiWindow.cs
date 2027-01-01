@@ -66,7 +66,7 @@ public abstract class UiWindow(ICoreClientAPI capi) : GuiDialog(capi)
         var look = UiLook.Current;
         var (width, height) = ContentSize;
         double outerWidth = width + 2 * look.Padding, outerHeight = look.TitleHeight + look.Padding + height + look.Padding;
-        double barHeight = GuiStyle.TitleBarHeight, barY = (look.TitleHeight + 7 - barHeight) / 2;
+        double barHeight = GuiStyle.TitleBarHeight, barY = (look.TitleHeight - barHeight) / 2;
 
         SingleComposer?.Dispose();
         parts.Clear();
