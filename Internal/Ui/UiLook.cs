@@ -25,7 +25,7 @@ public enum UiButtonKind
 public abstract class UiLook
 {
     /// <summary>The look that counts for every window.</summary>
-    public static UiLook Current { get; } = new OakLook();
+    public static UiLook Current { get; internal set; } = new LeatherLook(LeatherLook.Saddle);
 
     private static readonly AssetLocation Logo = new("trkscore", "gui/logo.png");
     private const int LogoSize = 128;

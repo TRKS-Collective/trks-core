@@ -476,7 +476,6 @@ public sealed class UiTitleBar(ICoreClientAPI capi, string title, GuiComposer co
         using (var context = genContext(unseen)) base.ComposeTextElements(context, unseen);
 
         var look = UiLook.Current;
-        double size = scaled(unscaledCloseIconSize), right = Bounds.drawX + Bounds.OuterWidth, top = Bounds.drawY + scaled(7);
         double logo = Bounds.OuterHeight + scaled(2), textX = Bounds.drawX + scaled(16);
         UiLook.DrawLogo(ctx, api, textX, Bounds.drawY - scaled(1), logo);
         textX += logo + scaled(9);
@@ -491,12 +490,19 @@ public sealed class UiTitleBar(ICoreClientAPI capi, string title, GuiComposer co
         ctx.SetSourceRGBA(look.TextColor);
         ctx.ShowText(text);
 
-        ctx.SetSourceRGBA(look.TextColor);
-        api.Gui.Icons.DrawCross(ctx, right - size - scaled(12), top, scaled(2), size);
-        if (!api.Settings.Bool["immersiveMouseMode"])
-        {
-            double menu = scaled(unscaledCloseIconSize + 2);
-            api.Gui.Icons.Drawmenuicon_svg(ctx, (int)(right - size - menu - scaled(20)), (int)top + 1, (int)menu, (int)menu, look.TextColor);
-        }
+        DrawIcons(ctx, api, Bounds, hasMenu: false);
+    }
+
+    /// <summary>The cross and the menu of a title bar.</summary>
+    /// <param name="hasMenu">True to show the menu even if the mouse is always free.</param>
+    internal static void DrawIcons(Context context, ICoreClientAPI api, ElementBounds bounds, bool hasMenu)
+    {
+        double size = scaled(unscaledCloseIconSize), right = bounds.drawX + bounds.OuterWidth, top = bounds.drawY + scaled(7);
+        var color = UiLook.Current.TextColor;
+        context.SetSourceRGBA(color);
+        api.Gui.Icons.DrawCross(context, right - size - scaled(12), top, scaled(2), size);
+        if (!hasMenu && api.Settings.Bool["immersiveMouseMode"]) return;
+        double menu = scaled(unscaledCloseIconSize + 2);
+        api.Gui.Icons.Drawmenuicon_svg(context, (int)(right - size - menu - scaled(20)), (int)top + 1, (int)menu, (int)menu, color);
     }
 }
