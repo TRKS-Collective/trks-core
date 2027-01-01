@@ -36,6 +36,15 @@ public sealed class SettingChoicesAttribute(params string[] choices) : Attribute
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class SettingPrivilegeAttribute : Attribute;
 
+/// <summary>
+/// The page of the TRKS window where the setting is, with its text under "group-{name}". For a section it counts for everything inside.
+/// </summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class SettingGroupAttribute(string name) : Attribute
+{
+    public string Name { get; } = name;
+}
+
 /// <summary>One value in a settings file.</summary>
 /// <param name="Path">The name in the file, with the sections in front, as in "Homes.MaxHomes".</param>
 /// <param name="Type">The type of the value.</param>
@@ -55,6 +64,9 @@ public sealed record Setting(string Path, Type Type, object? Default, bool Needs
     public IReadOnlyList<string> Choices { get; init; } = [];
 
     public bool IsPrivilege { get; init; }
+
+    /// <summary>See SettingGroupAttribute. Empty if it has none.</summary>
+    public string Group { get; init; } = "";
 }
 
 /// <summary>What Core needs to know about the settings of a mod. Use SettingsFile.</summary>
@@ -266,7 +278,11 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
             string name = path + property.Name;
             object? value = property.GetValue(defaults);
             if (!IsSection(property.PropertyType)) yield return Describe(property, name, value);
-            else foreach (var setting in Find(property.PropertyType, value ?? Activator.CreateInstance(property.PropertyType)!, name + ".")) yield return setting;
+            else
+            {
+                string group = property.GetCustomAttribute<SettingGroupAttribute>()?.Name ?? "";
+                foreach (var setting in Find(property.PropertyType, value ?? Activator.CreateInstance(property.PropertyType)!, name + ".")) yield return setting.Group == "" ? setting with { Group = group } : setting;
+            }
         }
     }
 
@@ -275,7 +291,8 @@ public sealed class SettingsFile<T> : ISettingsFile where T : class, new()
         var setting = new Setting(path, property.PropertyType, value, property.GetCustomAttribute<NeedsRestartAttribute>() != null)
         {
             Choices = property.GetCustomAttribute<SettingChoicesAttribute>()?.Choices ?? [],
-            IsPrivilege = property.GetCustomAttribute<SettingPrivilegeAttribute>() != null
+            IsPrivilege = property.GetCustomAttribute<SettingPrivilegeAttribute>() != null,
+            Group = property.GetCustomAttribute<SettingGroupAttribute>()?.Name ?? ""
         };
         return property.GetCustomAttribute<SettingRangeAttribute>() is { } range ? setting with { Min = range.Min, Max = range.Max } : setting;
     }

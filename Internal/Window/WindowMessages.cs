@@ -46,6 +46,28 @@ public class WindowMod
 
     /// <summary>Only admins get them.</summary>
     [ProtoMember(5)] public List<WindowSetting> Settings { get; set; } = new();
+
+    /// <summary>What the mod is for, in one or two sentences.</summary>
+    [ProtoMember(6)] public string About { get; set; } = "";
+
+    /// <summary>What a player can do with the mod, and how.</summary>
+    [ProtoMember(7)] public List<WindowLine> Tips { get; set; } = new();
+
+    /// <summary>The commands that this player may use.</summary>
+    [ProtoMember(8)] public List<WindowLine> Commands { get; set; } = new();
+}
+
+/// <summary>A name with an explanation.</summary>
+[ProtoContract]
+public class WindowLine
+{
+    [ProtoMember(1)] public string Name { get; set; } = "";
+    [ProtoMember(2)] public string Text { get; set; } = "";
+
+    /// <summary>What a player types behind a command, or "".</summary>
+    [ProtoMember(3)] public string Syntax { get; set; } = "";
+
+    [ProtoMember(4)] public bool IsForAdmins { get; set; }
 }
 
 public enum WindowSettingKind
@@ -75,4 +97,19 @@ public class WindowSetting
 
     /// <summary>The heading above it, or "" if it is in no section.</summary>
     [ProtoMember(8)] public string Section { get; set; } = "";
+
+    /// <summary>A short name. The text explains it.</summary>
+    [ProtoMember(9)] public string Name { get; set; } = "";
+
+    /// <summary>The page it is on, or "" for the general one.</summary>
+    [ProtoMember(10)] public string Group { get; set; } = "";
+
+    /// <summary>What the player reads for each of the choices.</summary>
+    [ProtoMember(11)] public List<string> ChoiceNames { get; set; } = new();
+
+    /// <summary>The default as the player reads it, or "" if the setting is on it.</summary>
+    [ProtoMember(12)] public string Default { get; set; } = "";
+
+    /// <summary>What a number counts, such as "seconds", or "".</summary>
+    [ProtoMember(13)] public string Unit { get; set; } = "";
 }

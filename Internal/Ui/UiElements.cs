@@ -158,7 +158,7 @@ public sealed class UiSwitch(ICoreClientAPI capi, ElementBounds bounds, bool isO
 }
 
 /// <summary>One of a few words. A click on the left side goes back, everywhere else it goes on.</summary>
-public sealed class UiChoice(ICoreClientAPI capi, ElementBounds bounds, IReadOnlyList<string> values, string value, Action<string> onChanged) : UiControl(capi, bounds)
+public sealed class UiChoice(ICoreClientAPI capi, ElementBounds bounds, IReadOnlyList<string> values, string value, Action<string> onChanged, IReadOnlyList<string>? names = null) : UiControl(capi, bounds)
 {
     /// <summary>Can also be a word that is not in the list, if it came from a file.</summary>
     public string Value { get; set; } = value;
@@ -170,7 +170,7 @@ public sealed class UiChoice(ICoreClientAPI capi, ElementBounds bounds, IReadOnl
         var look = UiLook.Current;
         look.DrawInset(context, 0, 0, width, height);
         double arrow = scaled(24);
-        DrawText(context, look.Text, Value, arrow, width - 2 * arrow, height, 0.5);
+        DrawText(context, look.Text, NameOfValue, arrow, width - 2 * arrow, height, 0.5);
         var color = IsHovered ? look.AccentColor : look.MutedColor;
         context.SetSourceRGBA(color[0], color[1], color[2], color[3]);
         DrawArrow(context, arrow / 2, height / 2, -scaled(5));
@@ -184,6 +184,8 @@ public sealed class UiChoice(ICoreClientAPI capi, ElementBounds bounds, IReadOnl
         Value = values[current < 0 ? 0 : (current + step + values.Count) % values.Count];
         onChanged(Value);
     }
+
+    private string NameOfValue => names != null && values.ToList().IndexOf(Value) is >= 0 and var index && index < names.Count ? names[index] : Value;
 
     private static void DrawArrow(Context context, double x, double y, double size)
     {

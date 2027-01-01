@@ -15,7 +15,10 @@ public enum UiButtonKind
     Primary,
 
     /// <summary>Opens a page of the window. The open page is "selected".</summary>
-    Tab
+    Tab,
+
+    /// <summary>One of several pages next to each other. It stands on a line, see UiPage.Tabs.</summary>
+    TopTab
 }
 
 /// <summary>

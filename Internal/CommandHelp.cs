@@ -1,9 +1,12 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using HarmonyLib;
 using TrksCore.Api;
 using Vintagestory.API.Common;
+using Vintagestory.API.Server;
+using Vintagestory.API.Util;
 
 namespace TrksCore.Internal;
 
@@ -16,8 +19,14 @@ public static class CommandHelp
     // Colours of the TRKS logo.
     private const string Orange = "ff9d1c", Violet = "8b3ff0", Cyan = "22c8ff";
 
+    private const string SharedKey = "trkscore-mod-commands";
+
+    /// <summary>One command with the slash, what follows it, and what it does.</summary>
+    internal sealed record Entry(string Command, string Syntax, string Text, bool IsForAdmins = false);
+
     internal static void Start(ModCommands commands)
     {
+        All(commands.Api)[commands.Info.ModID!] = commands;
         commands.Root.HandleWith(args => TextCommandResult.Success(Describe(commands, args.Caller)));
 
         // The game has no way to add a topic to /help, so its handler gets a small one in front that only takes this topic.
@@ -56,6 +65,33 @@ public static class CommandHelp
     public static string For(Caller caller, string text)
         => caller.Player != null ? text : Regex.Replace(text, "<[^>]+>", "").Replace('{', '[').Replace('}', ']');
 
+    /// <summary>The commands of a mod that somebody may use, for the TRKS window.</summary>
+    internal static List<Entry> Find(ICoreServerAPI api, string modId, Caller caller)
+    {
+        if (!All(api).TryGetValue(modId, out var commands)) return [];
+        string language = CoreText.LanguageOf(caller);
+        var found = new List<Entry>();
+        foreach (var line in Available(commands, caller))
+            found.Add(new("/" + (commands.Owns(line.Short) ? line.Short : line.Long), Arguments(commands.Texts.In(language, "syntax-" + line.TextKey)), commands.Texts.In(language, "help-" + line.TextKey)));
+        if (MayUseAdminCommands(commands, caller))
+            found.AddRange(commands.AdminHelp.Select(line => new Entry($"/{AdminCommands.Command} {line.Area}", Arguments(line.Syntax(language)), line.Text(language), IsForAdmins: true)));
+        return found;
+    }
+
+    // A long list of words needs spaces, or it does not fit into a line.
+    private static string Arguments(string syntax) => syntax.Replace("|", " | ");
+
+    private static Dictionary<string, ModCommands> All(ICoreServerAPI api) => ObjectCacheUtil.GetOrCreate(api, SharedKey, () => new Dictionary<string, ModCommands>());
+
+    private static IEnumerable<ModCommands.HelpLine> Available(ModCommands commands, Caller caller) => commands.Help.Where(line =>
+    {
+        string[] words = line.Long.Split(' ');
+        var command = words.Length > 1 ? commands.Get(words[1]) : commands.Root;
+        return command?.IsAvailableTo(caller) == true;
+    });
+
+    private static bool MayUseAdminCommands(ModCommands commands, Caller caller) => commands.Api.ChatCommands.Get(AdminCommands.Command)?.IsAvailableTo(caller) == true;
+
     private static string Describe(ModCommands commands, Caller caller)
     {
         string language = CoreText.LanguageOf(caller);
@@ -63,16 +99,13 @@ public static class CommandHelp
 
         var text = new StringBuilder($"{Title(commands.Info.Name!)}{Colored(Cyan, " v" + commands.Info.Version)}");
         string? example = null;
-        foreach (var line in commands.Help)
+        foreach (var line in Available(commands, caller))
         {
-            string[] words = line.Long.Split(' ');
-            var command = words.Length > 1 ? commands.Get(words[1]) : commands.Root;
-            if (command?.IsAvailableTo(caller) != true) continue;
             bool isShort = commands.Owns(line.Short);
             text.Append(Line(isShort ? line.Short : line.Long, Text("syntax-" + line.TextKey), Text("help-" + line.TextKey)));
             if (isShort) example ??= CoreText.In(language, "help-long", line.SameAsShort, line.Short);
         }
-        if (commands.Api.ChatCommands.Get(AdminCommands.Command)?.IsAvailableTo(caller) == true)
+        if (MayUseAdminCommands(commands, caller))
         {
             foreach (var line in commands.AdminHelp) text.Append(Line($"{AdminCommands.Command} {line.Area}", line.Syntax(language), line.Text(language)));
         }

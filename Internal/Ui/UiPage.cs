@@ -68,11 +68,36 @@ public sealed class UiPage
     public UiButton Button(double x, double y, double width, string text, Action onClick, UiButtonKind kind = UiButtonKind.Normal, string? key = null)
         => Add(new UiButton(capi, At(x, y, width, 32), text, onClick, kind), key, true);
 
+    /// <summary>Pages next to each other. They continue in a second row if the names are too long for one.</summary>
+    /// <param name="dividedFrom">The tab that starts a new row with a few words in front, because it and the following ones are something else.</param>
+    /// <returns>The height with the space that belongs to it.</returns>
+    public double Tabs(double x, double y, double width, IReadOnlyList<(string Value, string Name)> tabs, string selected, Action<string> onClick, string? dividedFrom = null, string divider = "")
+    {
+        const double height = 32;
+        double left = 0, row = y;
+        foreach (var (value, name) in tabs)
+        {
+            double size = UiLook.Current.ButtonFont.GetTextExtents(name).XAdvance / RuntimeEnv.GUIScale + 24;
+            if (value == dividedFrom && divider != "")
+            {
+                double space = UiLook.Current.Muted.GetTextExtents(divider).XAdvance / RuntimeEnv.GUIScale + 4;
+                if (left > 0) row += height;
+                Muted(x, row + 8, space, divider);
+                left = space;
+            }
+            else if (left > 0 && left + size > width) (left, row) = (0, row + height);
+            Add(new UiButton(capi, At(x + left, row, size, height), name, () => onClick(value), UiButtonKind.TopTab) { IsSelected = value == selected }, null, true);
+            left += size + 2;
+        }
+        Add(new UiDrawing(capi, At(x, row + height, width, 2), (context, left, top, width, _) => UiLook.Current.DrawLine(context, left, top, width)));
+        return row + height - y + 14;
+    }
+
     public UiSwitch Switch(double x, double y, bool isOn, Action<bool> onChanged, string? key = null)
         => Add(new UiSwitch(capi, At(x, y, UiSwitch.Width, UiSwitch.Height), isOn, onChanged), key, true);
 
-    public UiChoice Choice(double x, double y, double width, IReadOnlyList<string> values, string value, Action<string> onChanged, string? key = null)
-        => Add(new UiChoice(capi, At(x, y, width, 30), values, value, onChanged), key, true);
+    public UiChoice Choice(double x, double y, double width, IReadOnlyList<string> values, string value, Action<string> onChanged, string? key = null, IReadOnlyList<string>? names = null)
+        => Add(new UiChoice(capi, At(x, y, width, 30), values, value, onChanged, names), key, true);
 
     public UiSlider Slider(double x, double y, double width, int value, int min, int max, string unit, Action<int> onChanged, string? key = null)
         => Add(new UiSlider(capi, At(x, y, width, 20), value, min, max, unit, onChanged), key, true);

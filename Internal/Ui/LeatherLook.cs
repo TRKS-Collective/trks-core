@@ -10,8 +10,9 @@ namespace TrksCore.Internal.Ui;
 /// <param name="Belt">The lighter leather of the title and the buttons.</param>
 /// <param name="Cloth">The woven cloth that the content lies on.</param>
 /// <param name="IsLined">False if there is dark leather instead of cloth.</param>
+/// <param name="Lining">The colour of slots and lowered areas. Without it they are a darker cloth.</param>
 /// <param name="Lace">The strip of raw leather that is wound around the edge, and the thread of the seams.</param>
-public sealed record LeatherColors(string Edge, string Belt, string Primary, string Cloth, string Lace, string Metal, bool IsLined = true);
+public sealed record LeatherColors(string Edge, string Belt, string Primary, string Cloth, string Lace, string Metal, bool IsLined = true, string Lining = "");
 
 /// <summary>
 /// The bag of somebody who travels at night: cloth in the colour of dusk, an edge of leather with a lace wound around it, the title on a
@@ -21,6 +22,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
 {
     public static readonly LeatherColors Dusk = new("3d2619", "6a4128", "b0601f", "3a3c55", "c79a66", "8e8a90");
     public static readonly LeatherColors Hide = new("2f1c12", "6f4529", "b0601f", "47301f", "c79a66", "8e8a90", IsLined: false);
+    public static readonly LeatherColors Satchel = new("36210f", "7a4c2c", "b0601f", "5e3d26", "d3a673", "8e8a90", IsLined: false, Lining: "3d4164");
     public static readonly LeatherColors Ash = new("3a271b", "6a4128", "b0601f", "4a4744", "c79a66", "8e8a90");
 
     /// <summary>How wide the leather around a window is, and how far the patches in its corners reach.</summary>
@@ -30,7 +32,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
     private static readonly double[] Ivory = Hex("f4e9d8"), Mist = Hex("bfb9c9"), Amber = Hex("ffad45");
     private static readonly Color Dark = new(0.045, 0.025, 0.02, 0.9);
 
-    private readonly double[] leather = Hex(colors.Edge), button = Hex(colors.Belt), primary = Hex(colors.Primary), cloth = Hex(colors.Cloth), thread = Hex(colors.Lace), metal = Hex(colors.Metal);
+    private readonly double[] leather = Hex(colors.Edge), button = Hex(colors.Belt), primary = Hex(colors.Primary), cloth = Hex(colors.Cloth), lining = Hex(colors.Lining == "" ? colors.Cloth : colors.Lining), thread = Hex(colors.Lace), metal = Hex(colors.Metal);
 
     public override double[] TextColor => Ivory;
 
@@ -46,7 +48,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
 
     public double[] BeltColor => button;
 
-    public double[] SlotColor => [cloth[0] * 0.42, cloth[1] * 0.42, cloth[2] * 0.42];
+    public double[] SlotColor => [lining[0] * 0.42, lining[1] * 0.42, lining[2] * 0.42];
 
     public override void DrawWindow(Context context, ICoreClientAPI api, double width, double height, double titleHeight)
     {
@@ -256,7 +258,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
     /// <param name="tint">The colour of pockets that only take certain items.</param>
     public void DrawSlot(Context context, double width, double height, double[]? tint = null)
     {
-        double[] top = [cloth[0] * 0.25, cloth[1] * 0.25, cloth[2] * 0.25], bottom = [cloth[0] * 0.58, cloth[1] * 0.58, cloth[2] * 0.58];
+        double[] top = [lining[0] * 0.25, lining[1] * 0.25, lining[2] * 0.25], bottom = [lining[0] * 0.58, lining[1] * 0.58, lining[2] * 0.58];
         if (tint != null)
         {
             top = [top[0] * 0.75 + tint[0] * 0.2, top[1] * 0.75 + tint[1] * 0.2, top[2] * 0.75 + tint[2] * 0.2];
@@ -344,7 +346,7 @@ public class LeatherLook(LeatherColors colors) : UiLook
     public override void DrawInset(Context context, double x, double y, double width, double height)
     {
         // Pressed into the cloth, so the shadow is at the top.
-        FillBox(context, x, y, width, height, S(3), new Color(cloth[0] * 0.2, cloth[1] * 0.2, cloth[2] * 0.2, 0.62));
+        FillBox(context, x, y, width, height, S(3), colors.Lining == "" ? With([cloth[0] * 0.2, cloth[1] * 0.2, cloth[2] * 0.2], 0.62) : With([lining[0] * 0.52, lining[1] * 0.52, lining[2] * 0.52], 0.86));
         FillVertical(context, x, y, width, Math.Min(S(6), height), S(3), new Color(0, 0, 0, 0.4), new Color(0, 0, 0, 0));
         Border(context, x, y, width, height, S(3), S(1), new Color(0, 0, 0, 0.5));
         FillBox(context, x + S(2), y + height - S(1), width - S(4), S(1), 0, new Color(1, 0.95, 0.9, 0.14));
@@ -353,6 +355,13 @@ public class LeatherLook(LeatherColors colors) : UiLook
     public override void DrawButton(Context context, double width, double height, UiButtonKind kind, bool isHovered, bool isDown, bool isSelected)
     {
         double light = (isDown ? 0.78 : 1) * (isHovered && !isSelected ? 1.25 : 1);
+        if (kind == UiButtonKind.TopTab)
+        {
+            if (!isSelected && !isHovered) return;
+            FillVertical(context, 0, 0, width, height, S(4), With([button[0] * 1.2, button[1] * 1.2, button[2] * 1.2], isSelected ? 0.95 : 0.45), With(button, isSelected ? 0.85 : 0.3));
+            if (isSelected) FillBox(context, 0, height - S(3), width, S(3), 0, Mix(Amber, 1));
+            return;
+        }
         if (kind == UiButtonKind.Tab)
         {
             if (!isSelected && !isHovered) return;

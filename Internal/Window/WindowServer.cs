@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using TrksCore.Api;
 using Vintagestory.API.Common;
@@ -83,23 +84,48 @@ internal sealed class WindowServer
             {
                 mod.Settings.AddRange(entry.File.Settings.Where(SettingValue.CanBeTyped).Select(setting => Describe(entry, setting, player.LanguageCode)));
             }
+            DescribeMod(mod, player);
             content.Mods.Add(mod);
         }
         return content;
     }
 
+    // The texts are optional: about, and tip-1, tip-1-text, tip-2 and so on.
+    private void DescribeMod(WindowMod mod, IServerPlayer player)
+    {
+        var texts = mod.Id == TrksCoreModSystem.ModId ? CoreText.Texts : new ModTexts(mod.Id);
+        if (texts.Has("about")) mod.About = texts.For(player, "about");
+        for (int i = 1; texts.Has($"tip-{i}"); i++) mod.Tips.Add(new WindowLine { Name = texts.For(player, $"tip-{i}"), Text = texts.For(player, $"tip-{i}-text") });
+        mod.Commands.AddRange(CommandHelp.Find(api, mod.Id, Caller.FromPlayer(player)).Select(entry => new WindowLine { Name = entry.Command, Syntax = entry.Syntax, Text = entry.Text, IsForAdmins = entry.IsForAdmins }));
+    }
+
     private WindowSetting Describe(SettingsList.Entry mod, Setting setting, string language)
     {
         bool isWaiting = mod.File.IsWaiting(setting, out object? next);
-        var choices = SettingValue.Choices(api, setting);
+        string value = SettingValue.Raw(isWaiting ? next : mod.File.Get(setting)), standard = SettingValue.Raw(setting.Default);
+        // Hardly anybody knows all privileges, so the window only offers the ones that make sense. The command takes all of them.
+        IReadOnlyList<string> choices = setting.IsPrivilege ? [.. new[] { Privilege.chat, Privilege.controlserver, standard, value }.Distinct()] : SettingValue.Choices(api, setting);
+        string NameOf(string word)
+        {
+            if (setting.Type == typeof(bool)) return CoreText.In(language, word == "true" ? "window-on" : "window-off");
+            string key = $"choice-{setting.Path}-{word}";
+            if (mod.Texts.Has(key)) return mod.Texts.In(language, key);
+            if (!setting.IsPrivilege) return word;
+            return CoreText.Texts.Has("choice-privilege-" + word) ? CoreText.In(language, "choice-privilege-" + word) : CoreText.In(language, "choice-privilege", word);
+        }
         string section = setting.Path.Contains('.') ? setting.Path[..setting.Path.LastIndexOf('.')] : "";
         return new WindowSetting
         {
             Path = setting.Path,
             Text = mod.Texts.In(language, setting.TextKey),
             Kind = setting.Type == typeof(bool) ? WindowSettingKind.Switch : setting.Type != typeof(string) ? WindowSettingKind.Number : choices.Count is > 0 and <= MostChoices ? WindowSettingKind.Choice : WindowSettingKind.Text,
-            Value = SettingValue.Raw(isWaiting ? next : mod.File.Get(setting)),
+            Value = value,
             Choices = choices.Count <= MostChoices ? [.. choices] : [],
+            ChoiceNames = choices.Count <= MostChoices ? [.. choices.Select(NameOf)] : [],
+            Name = mod.Texts.Has("name-" + setting.Path) ? mod.Texts.In(language, "name-" + setting.Path) : "",
+            Group = setting.Group == "" ? "" : mod.Texts.In(language, "group-" + setting.Group),
+            Default = value == standard ? "" : CoreText.In(language, "window-default", standard == "" ? "–" : NameOf(standard)),
+            Unit = mod.Texts.Has("unit-" + setting.Path) ? mod.Texts.In(language, "unit-" + setting.Path) : "",
             Hint = $"{setting.Path}\n{SettingValue.Allowed(api, language, setting)}\n{CoreText.In(language, "setting-default", SettingValue.Show(setting.Default))}",
             Restart = isWaiting ? CoreText.In(language, "window-waiting", SettingValue.Raw(mod.File.Get(setting))) : setting.NeedsRestart ? CoreText.In(language, "window-restart") : "",
             Section = section == "" ? "" : mod.Texts.Has("section-" + section) ? mod.Texts.In(language, "section-" + section) : section
