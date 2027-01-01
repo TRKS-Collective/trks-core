@@ -42,6 +42,8 @@ TrksWindow.AddButton(api, Mod.Info.ModID, () => Texts.Local("notes-title"), () =
 
 A function as last argument hides the button while it returns false, for example if the server has switched that part off.
 
+`TrksWindow.AddSwitch` works the same way for something that every player sets for themselves, such as the sound of pings. The mod saves it in the settings of the game.
+
 Settings appear there by themselves after `ModCommands.UseSettings`. The heading of a section is its name in the file, or the text `section-{name}` if the mod has one.
 
 ## The look

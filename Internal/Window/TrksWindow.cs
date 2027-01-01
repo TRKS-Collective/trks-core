@@ -14,7 +14,7 @@ namespace TrksCore.Internal.Window;
 /// </summary>
 public sealed class TrksWindow : UiWindow
 {
-    private const string SharedKey = "trkscore-window-buttons", Overview = "";
+    private const string SharedKey = "trkscore-window-buttons", SwitchesKey = "trkscore-window-switches", Overview = "";
     private const double NavigationWidth = 176, Gap = 20, PageWidth = 560, PageHeight = 440;
 
     private readonly Action<WindowChange> send;
@@ -25,6 +25,9 @@ public sealed class TrksWindow : UiWindow
 
     /// <summary>A button that a mod added.</summary>
     private sealed record WindowButton(string ModId, System.Func<string> Name, System.Func<string> Text, Action Open, System.Func<bool>? IsAvailable);
+
+    /// <summary>A switch that a mod added. It is only for this player.</summary>
+    private sealed record WindowSwitch(string ModId, System.Func<string> Text, System.Func<bool> IsOn, Action<bool> Set, System.Func<bool>? IsAvailable);
 
     public TrksWindow(ICoreClientAPI capi, Action<WindowChange> send) : base(capi)
     {
@@ -37,6 +40,12 @@ public sealed class TrksWindow : UiWindow
     /// <param name="isAvailable">False hides it, for example while a part of the mod is switched off on the server.</param>
     public static void AddButton(ICoreClientAPI api, string modId, System.Func<string> name, System.Func<string> text, Action open, System.Func<bool>? isAvailable = null)
         => Buttons(api).Add(new(modId, name, text, open, isAvailable));
+
+    /// <summary>Adds a switch to the page of a mod that every player sets for themselves. The mod saves it. Call it in StartClientSide.</summary>
+    /// <param name="text">What it does, in the language of the player.</param>
+    /// <param name="isAvailable">False hides it, for example while a part of the mod is switched off on the server.</param>
+    public static void AddSwitch(ICoreClientAPI api, string modId, System.Func<string> text, System.Func<bool> isOn, Action<bool> set, System.Func<bool>? isAvailable = null)
+        => Switches(api).Add(new(modId, text, isOn, set, isAvailable));
 
     protected override string WindowId => "trks-window";
 
@@ -80,6 +89,8 @@ public sealed class TrksWindow : UiWindow
     private static string Text(string key, params object[] args) => CoreText.Texts.Local(key, args);
 
     private static List<WindowButton> Buttons(ICoreAPI api) => ObjectCacheUtil.GetOrCreate(api, SharedKey, () => new List<WindowButton>());
+
+    private static List<WindowSwitch> Switches(ICoreAPI api) => ObjectCacheUtil.GetOrCreate(api, SwitchesKey, () => new List<WindowSwitch>());
 
     private IEnumerable<WindowButton> AvailableButtons => Buttons(capi).Where(button => button.IsAvailable?.Invoke() != false);
 
@@ -146,10 +157,15 @@ public sealed class TrksWindow : UiWindow
                 list.Muted(204, y + 7, list.Width - 204, button.Text());
                 y += 42;
             }
-            if (mod.Settings.Count == 0 && buttons.Count == 0) list.Text(0, y, list.Width, Text("window-nothing"));
+            var switches = Switches(capi).Where(own => own.ModId == mod.Id && own.IsAvailable?.Invoke() != false).ToList();
+            if (switches.Count > 0) y += list.Heading(0, y + (buttons.Count > 0 ? 8 : 0), list.Width, Text("window-own")) + 8;
+            foreach (var own in switches) y += BuildSwitch(list, y, own) + 8;
+
+            bool isFirst = buttons.Count == 0 && switches.Count == 0;
+            if (mod.Settings.Count == 0 && isFirst) list.Text(0, y, list.Width, Text("window-nothing"));
 
             string section = "";
-            if (buttons.Count > 0 && mod.Settings.Count > 0 && mod.Settings[0].Section == "") y += list.Heading(0, y + 8, list.Width, Text("window-settings")) + 8;
+            if (!isFirst && mod.Settings.Count > 0 && mod.Settings[0].Section == "") y += list.Heading(0, y + 8, list.Width, Text("window-settings")) + 8;
             foreach (var setting in mod.Settings)
             {
                 if (setting.Section != section)
@@ -160,6 +176,19 @@ public sealed class TrksWindow : UiWindow
                 y += BuildSetting(list, y, mod, setting) + 8;
             }
         });
+    }
+
+    /// <returns>The height of the row.</returns>
+    private static double BuildSwitch(UiPage list, double y, WindowSwitch own)
+    {
+        const double space = 12;
+        double textWidth = list.Width - UiSwitch.Width - 3 * space, textHeight = list.HeightOf(own.Text(), UiLook.Current.Text, textWidth);
+        double height = Math.Max(46, textHeight + 16), middle = y + height / 2;
+
+        list.Inset(0, y, list.Width, height);
+        list.Text(space, middle - textHeight / 2, textWidth, own.Text());
+        list.Switch(list.Width - space - UiSwitch.Width, middle - UiSwitch.Height / 2, own.IsOn(), own.Set);
+        return height;
     }
 
     /// <returns>The height of the row.</returns>
