@@ -72,6 +72,13 @@ internal static class SettingValue
         return setting.Type == typeof(string) ? Choices(api, setting) : [Show(setting.Default)];
     }
 
+    /// <summary>As it is in the file, for a field to type in.</summary>
+    public static string Raw(object? value) => value switch
+    {
+        bool state => state ? "true" : "false",
+        _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? ""
+    };
+
     /// <summary>As it is in the file. The game formats answers once more and reads tags, so neither braces nor tags stay in it.</summary>
     public static string Show(object? value) => value switch
     {
@@ -82,7 +89,8 @@ internal static class SettingValue
         _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? ""
     };
 
-    private static IReadOnlyList<string> Choices(ICoreServerAPI api, Setting setting)
+    /// <summary>All words that the setting allows, empty if it is no list of words.</summary>
+    public static IReadOnlyList<string> Choices(ICoreServerAPI api, Setting setting)
         => setting.IsPrivilege ? Privileges(api) : setting.Choices;
 
     // A privilege that nobody knows would lock out everyone, also the admins.

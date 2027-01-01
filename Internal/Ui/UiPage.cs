@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Vintagestory.API.Client;
+using Vintagestory.API.Config;
+
+namespace TrksCore.Internal.Ui;
+
+/// <summary>
+/// Puts the parts of a window together. Positions start in the upper left corner of the page, in the units of the layout, and the
+/// size of the interface that the player chose is added by the game. Parts with a key can be found again with Get.
+/// </summary>
+public sealed class UiPage
+{
+    private readonly ICoreClientAPI capi;
+    private readonly Action<GuiElement, string?, bool> add;
+    private readonly Dictionary<string, GuiElement> parts;
+    private readonly double left, top;
+
+    internal UiPage(ICoreClientAPI capi, double left, double top, double width, double height, Dictionary<string, GuiElement> parts, Action<GuiElement, string?, bool> add)
+    {
+        this.capi = capi;
+        this.left = left;
+        this.top = top;
+        this.parts = parts;
+        this.add = add;
+        Width = width;
+        Height = height;
+    }
+
+    public double Width { get; }
+
+    public double Height { get; }
+
+    /// <returns>The height of the text.</returns>
+    public double Text(double x, double y, double width, string text, CairoFont? font = null, EnumTextOrientation align = EnumTextOrientation.Left)
+    {
+        font ??= UiLook.Current.Text;
+        double height = HeightOf(text, font, width);
+        Add(new GuiElementStaticText(capi, text, align, At(x, y, width, height), font));
+        return height;
+    }
+
+    public double Muted(double x, double y, double width, string text) => Text(x, y, width, text, UiLook.Current.Muted);
+
+    /// <summary>A title with a thin line below.</summary>
+    /// <returns>The height with the space that belongs to it.</returns>
+    public double Heading(double x, double y, double width, string text)
+    {
+        Text(x, y, width, text, UiLook.Current.Heading);
+        Add(new UiDrawing(capi, At(x, y + 26, width, 2), (context, left, top, width, _) => UiLook.Current.DrawLine(context, left, top, width)));
+        return 38;
+    }
+
+    /// <summary>A text that changes while the window is open, with GuiElementDynamicText.SetNewText.</summary>
+    public GuiElementDynamicText ChangingText(double x, double y, double width, double height, string text, CairoFont? font = null, string? key = null)
+        => Add(new GuiElementDynamicText(capi, text, font ?? UiLook.Current.Text, At(x, y, width, height)), key, true);
+
+    public void Inset(double x, double y, double width, double height)
+        => Add(new UiDrawing(capi, At(x, y, width, height), (context, left, top, width, height) => UiLook.Current.DrawInset(context, left, top, width, height)));
+
+    /// <param name="share">From 0 to 1.</param>
+    /// <param name="color">The colour for everything that is switched on if it is missing.</param>
+    public void Bar(double x, double y, double width, double share, double[]? color = null, double height = 15)
+        => Add(new UiDrawing(capi, At(x, y, width, height), (context, left, top, width, height) => UiLook.Current.DrawBar(context, left, top, width, height, share, color ?? UiLook.Current.AccentColor)));
+
+    public UiButton Button(double x, double y, double width, string text, Action onClick, UiButtonKind kind = UiButtonKind.Normal, string? key = null)
+        => Add(new UiButton(capi, At(x, y, width, 32), text, onClick, kind), key, true);
+
+    public UiSwitch Switch(double x, double y, bool isOn, Action<bool> onChanged, string? key = null)
+        => Add(new UiSwitch(capi, At(x, y, UiSwitch.Width, UiSwitch.Height), isOn, onChanged), key, true);
+
+    public UiChoice Choice(double x, double y, double width, IReadOnlyList<string> values, string value, Action<string> onChanged, string? key = null)
+        => Add(new UiChoice(capi, At(x, y, width, 30), values, value, onChanged), key, true);
+
+    /// <param name="onDone">Gets the text after Enter or a click somewhere else.</param>
+    /// <param name="onTyped">Gets it after each letter.</param>
+    public UiTextInput Input(double x, double y, double width, string value, Action<string>? onDone = null, Action<string>? onTyped = null, string? key = null)
+    {
+        Inset(x, y, width, 30);
+        return Add(new UiTextInput(capi, At(x + 7, y + 1, width - 14, 28), value, onDone, onTyped), key, true);
+    }
+
+    /// <summary>A small explanation that appears under the mouse pointer.</summary>
+    public void Hint(double x, double y, double width, double height, string text)
+        => Add(new GuiElementHoverText(capi, text, UiLook.Current.Text.WithFontSize(14), 300, At(x, y, width, height), UiLook.Current.HintBackground), isInteractive: true);
+
+    public T? Get<T>(string key) where T : GuiElement => parts.GetValueOrDefault(key) as T;
+
+    /// <summary>All parts of a kind, also the ones without a key.</summary>
+    internal IEnumerable<T> All<T>() => parts.Values.OfType<T>();
+
+    /// <summary>For parts that are not in here, such as a RowList. The bounds come from At.</summary>
+    public T Add<T>(T element, string? key = null, bool isInteractive = false) where T : GuiElement
+    {
+        key ??= "part" + parts.Count;
+        parts[key] = element;
+        add(element, key, isInteractive);
+        return element;
+    }
+
+    public ElementBounds At(double x, double y, double width, double height) => ElementBounds.Fixed(left + x, top + y, width, height);
+
+    public double HeightOf(string text, CairoFont font, double width) => capi.Gui.Text.GetMultilineTextHeight(font, text, GuiElement.scaled(width)) / RuntimeEnv.GUIScale;
+}

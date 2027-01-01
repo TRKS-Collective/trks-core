@@ -1,5 +1,6 @@
 using TrksCore.Api;
 using TrksCore.Internal;
+using TrksCore.Internal.Window;
 using Vintagestory.API.Client;
 using Vintagestory.API.Common;
 using Vintagestory.API.Server;
@@ -39,11 +40,13 @@ public class TrksCoreModSystem : ModSystem
         _ = new ConsoleReport(api, Mod.Logger, config);
         UpdatePopup.Start(api, config);
         ClientMods.Start(api);
+        var window = new WindowServer(api, Mod.Logger);
         ChatNames.Start(api, Mod.Logger);
         Api.ChangeMessage.Start(api, config);
         updates = new UpdateSwitch(api, settings, new ModList(api, () => config.JoinMessage), Mod.Logger);
 
         var commands = new ModCommands(api, Mod, CoreText.Texts, "trks-core", Name);
+        window.Register(commands);
         DebugCommand.Register(commands);
         ReloadCommand.Register(commands);
         updates.Register(commands);
@@ -60,6 +63,7 @@ public class TrksCoreModSystem : ModSystem
     {
         ClientMods.Start(api, DotCommandsOf(api));
         UpdatePopup.Start(api);
+        _ = new WindowClient(api);
     }
 
     /// <summary>For the chat completion in TRKS Essentials.</summary>

@@ -1,0 +1,78 @@
+using System.Collections.Generic;
+using ProtoBuf;
+
+namespace TrksCore.Internal.Window;
+
+/// <summary>Client to server: the player opened the TRKS window.</summary>
+[ProtoContract]
+public class WindowRequest
+{
+}
+
+/// <summary>Client to server: an admin changed a setting.</summary>
+[ProtoContract]
+public class WindowChange
+{
+    [ProtoMember(1)] public string ModId { get; set; } = "";
+    [ProtoMember(2)] public string Path { get; set; } = "";
+    [ProtoMember(3)] public string Value { get; set; } = "";
+}
+
+/// <summary>Server to client: everything the window shows, in the language of the player.</summary>
+[ProtoContract]
+public class WindowContent
+{
+    [ProtoMember(1)] public List<WindowMod> Mods { get; set; } = new();
+
+    /// <summary>The answer to a change, or "".</summary>
+    [ProtoMember(2)] public string Answer { get; set; } = "";
+
+    [ProtoMember(3)] public bool IsError { get; set; }
+
+    /// <summary>True if the window has to open, because the player typed the command for it.</summary>
+    [ProtoMember(4)] public bool Open { get; set; }
+}
+
+/// <summary>A TRKS mod on the server.</summary>
+[ProtoContract]
+public class WindowMod
+{
+    [ProtoMember(1)] public string Id { get; set; } = "";
+    [ProtoMember(2)] public string Name { get; set; } = "";
+    [ProtoMember(3)] public string Version { get; set; } = "";
+
+    /// <summary>A newer version, or "". Only admins get it.</summary>
+    [ProtoMember(4)] public string Update { get; set; } = "";
+
+    /// <summary>Only admins get them.</summary>
+    [ProtoMember(5)] public List<WindowSetting> Settings { get; set; } = new();
+}
+
+public enum WindowSettingKind
+{
+    Text,
+    Switch,
+    Number,
+    Choice
+}
+
+/// <summary>One setting of a mod.</summary>
+[ProtoContract]
+public class WindowSetting
+{
+    /// <summary>The name in the file, such as "Homes.MaxHomes".</summary>
+    [ProtoMember(1)] public string Path { get; set; } = "";
+    [ProtoMember(2)] public string Text { get; set; } = "";
+    [ProtoMember(3)] public WindowSettingKind Kind { get; set; }
+    [ProtoMember(4)] public string Value { get; set; } = "";
+    [ProtoMember(5)] public List<string> Choices { get; set; } = new();
+
+    /// <summary>What is allowed and what the default is, for the hint under the mouse pointer.</summary>
+    [ProtoMember(6)] public string Hint { get; set; } = "";
+
+    /// <summary>Something the admin has to know about a restart, or "".</summary>
+    [ProtoMember(7)] public string Restart { get; set; } = "";
+
+    /// <summary>The heading above it, or "" if it is in no section.</summary>
+    [ProtoMember(8)] public string Section { get; set; } = "";
+}

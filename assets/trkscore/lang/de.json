@@ -142,5 +142,21 @@
   "debug-protected": "Solange verlierst du kein Leben, keinen Hunger und keinen Durst.",
   "debug-changes": "Chatmeldung über Änderungen durch einen Admin",
   "debug-changes-done": "Die Meldung steht im Chat. Es wurde nichts geändert.",
-  "setting-ChangeMessage": "Wer im Chat sieht, was ein Admin an einer TRKS-Mod ändert: all, admins oder off"
+  "setting-ChangeMessage": "Wer im Chat sieht, was ein Admin an einer TRKS-Mod ändert: all, admins oder off",
+  "window-title": "TRKS Collective",
+  "window-key": "TRKS-Fenster öffnen",
+  "window-overview": "Übersicht",
+  "window-welcome": "Willkommen bei den TRKS-Mods",
+  "window-about": "Hier findest du alles, was die TRKS-Mods auf diesem Server mitbringen. Links wählst du eine Mod aus.",
+  "window-update": "v{0}, neu: v{1}",
+  "window-website": "Webseite",
+  "window-settings": "Einstellungen",
+  "window-nothing": "Diese Mod läuft ohne eigenes Fenster. Ihre Einstellungen sehen nur Admins.",
+  "window-restart": "Gilt nach einem Neustart des Servers",
+  "window-waiting": "Gilt nach einem Neustart, bis dahin: {0}",
+  "window-unknown": "Diese Einstellung gibt es nicht.",
+  "window-no-server": "Auf diesem Server läuft TRKS Core nicht, deshalb bleibt das Fenster leer.",
+  "help-trks": "Öffnet das TRKS-Fenster mit allen TRKS-Mods, für Admins auch mit den Einstellungen. Braucht TRKS Core im eigenen Spiel",
+  "syntax-trks": "",
+  "window-no-client": "Für das Fenster brauchst du TRKS Core auch in deinem Spiel, in derselben Version wie der Server."
 }

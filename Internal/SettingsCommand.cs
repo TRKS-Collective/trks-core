@@ -101,16 +101,8 @@ internal sealed class SettingsCommand
         string language = CoreText.LanguageOf(args.Caller);
         string word = args.Parsers[0].IsMissing ? "" : (args[0] as string ?? "").Trim();
         if (word == "") return TextCommandResult.Success(Explain(setting, language));
-        if (!SettingValue.TryRead(commands.Api, setting, word, out object? value))
-        {
-            return TextCommandResult.Error($"{CoreText.In(language, "setting-wrong", setting.Path)}\n{SettingValue.Allowed(commands.Api, language, setting)}");
-        }
-
-        using var by = ChangeMessage.By(commands.Api, args.Caller);
-        var (success, text) = file.Change(language, setting, value);
-        if (!success) return TextCommandResult.Error(text);
-        commands.Logger.Audit("{0} set {1} to {2}.", args.Caller.GetName(), setting.Path, SettingValue.Show(value));
-        return TextCommandResult.Success(text);
+        var (success, text) = SettingsList.Change(commands.Api, commands.Logger, file, setting, word, language, args.Caller);
+        return success ? TextCommandResult.Success(text) : TextCommandResult.Error(text);
     }
 
     private string Explain(Setting setting, string language)

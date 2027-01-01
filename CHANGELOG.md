@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- New: one window for all TRKS mods, with `Keypad 0` or `/trks`. It shows which TRKS mods run on the server and leads to their windows. You need TRKS Core in your own game for it.
+- New: admins change the settings of all TRKS mods in this window, with switches and fields instead of commands. Wrong values are refused, and it says if a restart is needed.
+- New: the windows of the TRKS mods get one shared look.
+
 ## 0.1.0
 
 The first version. TRKS Core is the shared base of all TRKS mods and adds nothing to the world by itself.

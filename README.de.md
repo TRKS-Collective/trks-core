@@ -37,7 +37,7 @@ TRKS Core bringt selbst nichts Neues in die Welt. Installiere sie, wenn eine Mod
   <tr>
     <td width="50%" valign="top">
       <h3><img src="docs/icons/settings.svg" width="24" height="24" align="top" alt=""> Ein Ort für Einstellungen</h3>
-      <p>Meldungen und Updates stellst du einmal für alle TRKS-Mods ein, meist ohne Neustart.</p>
+      <p>Ein Fenster für alle TRKS-Mods, mit <code>Keypad 0</code> oder <code>/trks</code>. Admins ändern dort alle Einstellungen, meist ohne Neustart.</p>
     </td>
     <td width="50%" valign="top">
       <h3><img src="docs/icons/integrate.svg" width="24" height="24" align="top" alt=""> Eine API für Mods</h3>
@@ -63,6 +63,7 @@ TRKS-Mods aus der Zeit vor TRKS Core laufen daneben weiter.
 
 | Befehl | Für wen | Was er macht |
 |---|---|---|
+| `/trks` | Alle | Öffnet das Fenster mit allen TRKS-Mods, für Admins auch mit ihren Einstellungen. Braucht TRKS Core im eigenen Spiel. |
 | `/op-trks` | Admins | Listet die Admin-Befehle aller TRKS-Mods auf. |
 | `/op-trks updates {on\|off}` | Admins | Schaltet die Suche nach Updates für alle TRKS-Mods ein oder aus. |
 | `/op-trks {Mod} {Einstellung} {Wert}` | Admins | Ändert eine Einstellung einer Mod, zum Beispiel `/op-trks essentials MaxHomes 3`. Ohne Einstellung zeigt der Befehl alle. |

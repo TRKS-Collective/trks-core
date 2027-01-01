@@ -64,6 +64,10 @@ public class ModList
     /// <summary>The newest version of every TRKS mod that the check has found, whether it is installed or not, and whether it is an update or not.</summary>
     public static List<AvailableUpdate> FindPublished(ICoreServerAPI api) => SharedList(api).Where(mod => mod[NewestVersion] != "").Select(ToUpdate).ToList();
 
+    /// <summary>The TRKS mods on this server.</summary>
+    public static List<(string Id, string Name, string Version)> FindInstalled(ICoreServerAPI api)
+        => SharedList(api).Where(IsInstalled).Select(mod => (mod[ModId], mod[Name], mod[InstalledVersion])).ToList();
+
     private static AvailableUpdate ToUpdate(string[] mod) => new()
     {
         ModId = mod[ModId],
