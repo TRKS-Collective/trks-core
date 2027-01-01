@@ -179,18 +179,6 @@ public class LeatherLook(LeatherColors colors) : UiLook
         }
     });
 
-    private static void Oval(Context context, double x, double y, double radiusX, double radiusY, double angle)
-    {
-        context.Save();
-        context.Translate(x, y);
-        context.Rotate(angle);
-        context.Scale(radiusX, radiusY);
-        context.NewSubPath();
-        context.Arc(0, 0, 1, 0, 2 * Math.PI);
-        context.ClosePath();
-        context.Restore();
-    }
-
     // Pressed into the leather: dark, with light on the lower edge.
     private static void Press(Context context, double size, Action path)
     {
@@ -344,6 +332,98 @@ public class LeatherLook(LeatherColors colors) : UiLook
         context.Arc(x, y, radius, 0, 2 * Math.PI);
         context.SetSource(shine);
         context.Fill();
+    }
+
+    public override void DrawWheel(Context context, ICoreClientAPI api, double x, double y, int count)
+    {
+        double outer = S(UiWheel.OuterRadius), inner = S(UiWheel.InnerRadius), partsFrom = inner + S(UiWheel.InnerEdge), partsTo = outer - S(UiWheel.EdgeWidth);
+        using (var shadow = new RadialGradient(x, y + S(3), outer - S(4), x, y + S(3), outer + S(9)))
+        {
+            shadow.AddColorStop(0, new Color(0, 0, 0, 0.5));
+            shadow.AddColorStop(1, new Color(0, 0, 0, 0));
+            Ring(context, x, y + S(3), inner, outer + S(9), 0, 2 * Math.PI);
+            context.SetSource(shadow);
+            context.Fill();
+        }
+        DrawRing(context, api, x, y, inner, outer, 0, 2 * Math.PI, leather, EdgeGrain);
+        DrawRing(context, api, x, y, partsFrom, partsTo, 0, 2 * Math.PI, inside, colors.Grain);
+
+        for (int i = 0; i < count && count > 1; i++)
+        {
+            double angle = StartOfPart(i, count), cos = Math.Cos(angle), sin = Math.Sin(angle), from = partsFrom + S(4), to = partsTo - S(4), stud = (partsTo + outer) / 2;
+            DrawSeam(context, x + cos * from, y + sin * from, x + cos * to, y + sin * to, 0.7);
+            context.NewPath();
+            DrawStud(context, x + cos * stud, y + sin * stud, S(3.6));
+        }
+        foreach (double radius in new[] { inner, partsFrom, partsTo, outer })
+        {
+            context.NewPath();
+            context.Arc(x, y, radius, 0, 2 * Math.PI);
+            context.LineWidth = S(1.3);
+            context.SetSourceRGBA(Dark.R, Dark.G, Dark.B, Dark.A);
+            context.Stroke();
+        }
+    }
+
+    // Without the structure of the leather, because it is painted each time the mouse reaches another part.
+    public override void DrawWheelPart(Context context, double x, double y, int count, int part)
+    {
+        double from = S(UiWheel.InnerRadius + UiWheel.InnerEdge + 1), to = S(UiWheel.OuterRadius - UiWheel.EdgeWidth - 1), start = StartOfPart(part, count), step = 2 * Math.PI / count;
+        Ring(context, x, y, from, to, start + 0.012, start + step - 0.012);
+        using var light = new RadialGradient(x, y, from, x, y, to);
+        light.AddColorStop(0, Mix(primary, 0.85));
+        light.AddColorStop(1, Mix(primary, 1.1));
+        context.SetSource(light);
+        context.FillPreserve();
+        context.LineWidth = S(1.8);
+        context.SetSourceRGB(Gold[0], Gold[1], Gold[2]);
+        context.Stroke();
+    }
+
+    public override void DrawWheelMiddle(Context context, double x, double y, double? share, bool isLit)
+    {
+        double radius = S(UiWheel.InnerRadius), ring = radius - S(7);
+        context.NewPath();
+        context.Arc(x, y, radius - S(0.5), 0, 2 * Math.PI);
+        var ground = Mix(pocket, isLit ? 1.35 : 1);
+        context.SetSourceRGBA(ground.R, ground.G, ground.B, 0.97);
+        context.Fill();
+        if (share is not { } filled) return;
+        context.Save();
+        context.LineCap = LineCap.Round;
+        context.LineWidth = S(5);
+        context.Arc(x, y, ring, 0, 2 * Math.PI);
+        var empty = Mix(leather, 1.2);
+        context.SetSourceRGBA(empty.R, empty.G, empty.B, 1);
+        context.Stroke();
+        if (filled > 0)
+        {
+            var color = HealthColor(filled);
+            context.Arc(x, y, ring, -Math.PI / 2, -Math.PI / 2 + Math.Min(1, filled) * 2 * Math.PI);
+            context.SetSourceRGB(color[0], color[1], color[2]);
+            context.Stroke();
+        }
+        context.Restore();
+    }
+
+    // Cairo counts angles from the right side, a wheel begins at the top.
+    private static double StartOfPart(int part, int count) => -Math.PI / 2 + (part - 0.5) * 2 * Math.PI / count;
+
+    private static void DrawRing(Context context, ICoreClientAPI api, double x, double y, double inner, double outer, double from, double to, double[] color, double grain)
+    {
+        context.Save();
+        Ring(context, x, y, inner, outer, from, to);
+        context.Clip();
+        DrawMaterial(context, api, x - outer, y - outer, 2 * outer, 2 * outer, 0, color, grain);
+        context.Restore();
+    }
+
+    private static void Ring(Context context, double x, double y, double inner, double outer, double from, double to)
+    {
+        context.NewPath();
+        context.Arc(x, y, outer, from, to);
+        context.ArcNegative(x, y, inner, to, from);
+        context.ClosePath();
     }
 
     public override void DrawInset(Context context, double x, double y, double width, double height)

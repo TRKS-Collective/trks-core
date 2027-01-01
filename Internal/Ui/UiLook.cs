@@ -114,6 +114,16 @@ public abstract class UiLook
     /// <summary>From green over yellow to red.</summary>
     public static double[] HealthColor(double share) => [share > 0.5 ? 1.6 * (1 - share) : 0.8, share > 0.5 ? 0.62 : 1.25 * Math.Max(0, share), 0.2, 1];
 
+    /// <summary>The ground of a UiWheel, around the given middle.</summary>
+    /// <param name="count">How many parts it has.</param>
+    public abstract void DrawWheel(Context context, ICoreClientAPI api, double x, double y, int count);
+
+    /// <summary>Painted over the ground: the part under the mouse.</summary>
+    public abstract void DrawWheelPart(Context context, double x, double y, int count, int part);
+
+    /// <summary>The middle of a UiWheel, with a ring that is filled up to a share from 0 to 1.</summary>
+    public abstract void DrawWheelMiddle(Context context, double x, double y, double? share, bool isLit);
+
     /// <summary>What lies over the field that the player types in.</summary>
     public ImageSurface PaintFocus(double width, double height)
     {
@@ -159,6 +169,18 @@ public abstract class UiLook
     }
 
     // ---- Help for painting ----
+
+    internal static void Oval(Context context, double x, double y, double radiusX, double radiusY, double angle)
+    {
+        context.Save();
+        context.Translate(x, y);
+        context.Rotate(angle);
+        context.Scale(radiusX, radiusY);
+        context.NewSubPath();
+        context.Arc(0, 0, 1, 0, 2 * Math.PI);
+        context.ClosePath();
+        context.Restore();
+    }
 
     protected static double S(double size) => GuiElement.scaled(size);
 

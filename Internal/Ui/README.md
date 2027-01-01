@@ -72,6 +72,25 @@ new UiHudDialog(capi, hud, "trksmymod-hudlook", () => Texts.Local("hud-title")).
 
 A line without a share is only text, for example a title.
 
+## A wheel for quick orders
+
+`UiWheel` is a round menu in the middle of the screen. Each part has an icon from `UiIcon`, a short name and one sentence that stands in the middle while the mouse is on it. The middle says for whom it is, and a click there or the mouse wheel calls `OnNext`.
+
+```csharp
+public class SampleWheel(ICoreClientAPI capi) : UiWheel(capi)
+{
+    protected override string WheelId => "trksmymod-wheel";
+    protected override UiWheelMiddle MiddleText => new(animal.Name, state, animal.Health / 100.0, animal.Health + " %", Texts.Local("wheel-change"));
+    protected override IReadOnlyList<UiWheelPart> Parts =>
+    [
+        new(UiIconKind.Paws, Texts.Local("follow"), Texts.Local("follow-about"), () => Send(Order.Follow)),
+        new(UiIconKind.Pick, Texts.Local("work"), Texts.Local("work-about"), ShowWork, ClosesWheel: false)
+    ];
+}
+```
+
+`ShowWork` changes what `Parts` returns and calls `Rebuild()`. Six to ten parts fit well.
+
 ## The look
 
 All colours, fonts and paintings are in `UiLook`. Never use a colour of your own for something that exists there, then one change reaches all mods.
