@@ -24,7 +24,7 @@ public sealed class TrksWindow : UiWindow
     private bool isError;
 
     /// <summary>A button that a mod added.</summary>
-    private sealed record WindowButton(string ModId, System.Func<string> Name, System.Func<string> Text, Action Open);
+    private sealed record WindowButton(string ModId, System.Func<string> Name, System.Func<string> Text, Action Open, System.Func<bool>? IsAvailable);
 
     public TrksWindow(ICoreClientAPI capi, Action<WindowChange> send) : base(capi)
     {
@@ -34,7 +34,9 @@ public sealed class TrksWindow : UiWindow
     /// <summary>Adds a button for a window or something else of a mod. Call it in StartClientSide.</summary>
     /// <param name="name">What is on the button, in the language of the player.</param>
     /// <param name="text">One sentence about it.</param>
-    public static void AddButton(ICoreClientAPI api, string modId, System.Func<string> name, System.Func<string> text, Action open) => Buttons(api).Add(new(modId, name, text, open));
+    /// <param name="isAvailable">False hides it, for example while a part of the mod is switched off on the server.</param>
+    public static void AddButton(ICoreClientAPI api, string modId, System.Func<string> name, System.Func<string> text, Action open, System.Func<bool>? isAvailable = null)
+        => Buttons(api).Add(new(modId, name, text, open, isAvailable));
 
     protected override string WindowId => "trks-window";
 
@@ -79,6 +81,8 @@ public sealed class TrksWindow : UiWindow
 
     private static List<WindowButton> Buttons(ICoreAPI api) => ObjectCacheUtil.GetOrCreate(api, SharedKey, () => new List<WindowButton>());
 
+    private IEnumerable<WindowButton> AvailableButtons => Buttons(capi).Where(button => button.IsAvailable?.Invoke() != false);
+
     private WindowMod? Selected => content.Mods.Find(mod => mod.Id == page);
 
     /// <summary>Everything that decides which parts the window has. Without the values.</summary>
@@ -118,7 +122,7 @@ public sealed class TrksWindow : UiWindow
 
         y += 12;
         double left = x;
-        foreach (var button in Buttons(capi).Where(button => content.Mods.Exists(mod => mod.Id == button.ModId)))
+        foreach (var button in AvailableButtons.Where(button => content.Mods.Exists(mod => mod.Id == button.ModId)))
         {
             if (left + 180 > x + PageWidth) (left, y) = (x, y + 40);
             area.Button(left, y, 180, button.Name(), () => Open(button), UiButtonKind.Primary);
@@ -135,7 +139,7 @@ public sealed class TrksWindow : UiWindow
         Scroll(area, x, 0, PageWidth, PageHeight, list =>
         {
             double y = list.Heading(0, 0, list.Width, mod.Name);
-            var buttons = Buttons(capi).Where(button => button.ModId == mod.Id).ToList();
+            var buttons = AvailableButtons.Where(button => button.ModId == mod.Id).ToList();
             foreach (var button in buttons)
             {
                 list.Button(0, y, 190, button.Name(), () => Open(button), UiButtonKind.Primary);
@@ -188,12 +192,7 @@ public sealed class TrksWindow : UiWindow
         return height;
     }
 
-    private void ShowAnswer()
-    {
-        if (Page?.Get<GuiElementDynamicText>("answer") is not { } line) return;
-        line.Font.Color = isError ? GuiStyle.ErrorTextColor : GuiStyle.SuccessTextColor;
-        line.SetNewText(answer, forceRedraw: true);
-    }
+    private void ShowAnswer() => ShowMessage(answer, isError, "answer");
 
     private void Open(WindowButton button)
     {

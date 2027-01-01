@@ -25,6 +25,9 @@ public sealed class UiDrawing(ICoreClientAPI capi, ElementBounds bounds, Action<
 /// <summary>Something to click that looks different in different states. Each state is painted once, when it is needed first.</summary>
 public abstract class UiControl(ICoreClientAPI capi, ElementBounds bounds) : GuiElementControl(capi, bounds)
 {
+    // More than any control needs, except for one that moves step by step, such as a slider.
+    private const int MaxPictures = 30;
+
     private readonly Dictionary<object, LoadedTexture> pictures = new();
 
     protected bool IsHovered => Enabled && IsPositionInside(api.Input.MouseX, api.Input.MouseY);
@@ -51,6 +54,7 @@ public abstract class UiControl(ICoreClientAPI capi, ElementBounds bounds) : Gui
     {
         if (!pictures.TryGetValue(State, out var picture))
         {
+            if (pictures.Count >= MaxPictures) ClearPictures();
             picture = new LoadedTexture(api);
             using var image = new ImageSurface(Format.Argb32, Math.Max(1, Bounds.OuterWidthInt), Math.Max(1, Bounds.OuterHeightInt));
             using var context = genContext(image);
@@ -191,16 +195,112 @@ public sealed class UiChoice(ICoreClientAPI capi, ElementBounds bounds, IReadOnl
     }
 }
 
+/// <summary>A whole number that the player drags to, or changes with the arrow keys after a click.</summary>
+public sealed class UiSlider(ICoreClientAPI capi, ElementBounds bounds, int value, int min, int max, string unit, Action<int> onChanged) : UiControl(capi, bounds)
+{
+    private const double Knob = 14, NumberWidth = 52;
+
+    /// <summary>Setting it does not call the function for changes.</summary>
+    public int Value { get; set; } = value;
+
+    protected override object State => (Value, IsHovered || IsDown);
+
+    protected override void Draw(Context context, double width, double height)
+    {
+        var look = UiLook.Current;
+        double knob = scaled(Knob), track = width - scaled(NumberWidth), share = (Value - min) / (double)Math.Max(1, max - min);
+        double left = (track - knob) * Math.Clamp(share, 0, 1);
+        look.DrawBar(context, 0, height / 2 - scaled(5), track, scaled(10), (left + knob / 2) / track, look.AccentColor);
+        context.Save();
+        context.Translate(left, 0);
+        look.DrawHandle(context, knob, height);
+        context.Restore();
+        DrawText(context, look.Text, Value + unit, track, width - track, height, 1);
+    }
+
+    public override void OnMouseDownOnElement(ICoreClientAPI api, MouseEvent args)
+    {
+        base.OnMouseDownOnElement(api, args);
+        if (IsDown) MoveTo(args.X);
+    }
+
+    public override void OnMouseMove(ICoreClientAPI api, MouseEvent args)
+    {
+        if (IsDown) MoveTo(args.X);
+    }
+
+    public override void OnKeyDown(ICoreClientAPI api, KeyEvent args)
+    {
+        if (!HasFocus || args.KeyCode is not ((int)GlKeys.Left or (int)GlKeys.Right)) return;
+        args.Handled = true;
+        Change(Value + (args.KeyCode == (int)GlKeys.Left ? -1 : 1));
+    }
+
+    // Everything happens while the mouse is down.
+    protected override void OnClick(int x)
+    {
+    }
+
+    private void MoveTo(int x)
+    {
+        double knob = scaled(Knob), track = Bounds.OuterWidth - scaled(NumberWidth) - knob;
+        Change(min + (int)Math.Round((x - Bounds.absX - knob / 2) / track * (max - min)));
+    }
+
+    private void Change(int newValue)
+    {
+        newValue = Math.Clamp(newValue, min, max);
+        if (newValue == Value) return;
+        Value = newValue;
+        onChanged(newValue);
+    }
+}
+
+/// <summary>One of many, in a list that opens. For a few short words, UiChoice is quicker.</summary>
+public sealed class UiDropDown : GuiElementDropDown
+{
+    public UiDropDown(ICoreClientAPI capi, ElementBounds bounds, string[] values, string[] names, int selected, Action<string> onChanged)
+        : base(capi, values, names, selected, (value, _) => onChanged(value), bounds, UiLook.Current.Text, multiSelect: false)
+    {
+    }
+
+    public override void ComposeElements(Context ctxStatic, ImageSurface surface)
+    {
+        // The game paints its own border along with the rest, so that lands on a surface that nobody sees.
+        using (var unseen = new ImageSurface(Format.Argb32, 1, 1))
+        using (var context = genContext(unseen)) base.ComposeElements(context, unseen);
+        UiLook.Current.DrawInset(ctxStatic, Bounds.drawX, Bounds.drawY, Bounds.OuterWidth, Bounds.OuterHeight);
+        using (var glow = UiLook.Current.PaintFocus(highlightBounds.OuterWidth, highlightBounds.OuterHeight)) generateTexture(glow, ref highlightTexture);
+        DrawArrow(ref arrowDownButtonReleased, UiLook.Current.MutedColor);
+        DrawArrow(ref arrowDownButtonPressed, UiLook.Current.AccentColor);
+    }
+
+    private void DrawArrow(ref LoadedTexture picture, double[] color)
+    {
+        using var image = new ImageSurface(Format.Argb32, (int)scaled(20), (int)Bounds.InnerHeight);
+        using var context = genContext(image);
+        double middle = image.Width / 2.0, top = image.Height / 2.0 - scaled(2.5);
+        context.MoveTo(middle - scaled(5), top);
+        context.LineTo(middle + scaled(5), top);
+        context.LineTo(middle, top + scaled(6));
+        context.ClosePath();
+        context.SetSourceRGBA(color);
+        context.Fill();
+        generateTexture(image, ref picture);
+    }
+}
+
 /// <summary>A line to type in. Tells its text when the player presses Enter or clicks somewhere else, not for each letter.</summary>
 public sealed class UiTextInput : GuiElementTextInput
 {
-    private readonly Action<string>? onDone;
+    private readonly Action<string>? onDone, onTyped;
     private string known;
 
     public UiTextInput(ICoreClientAPI capi, ElementBounds bounds, string value, Action<string>? onDone = null, Action<string>? onTyped = null)
-        : base(capi, bounds, onTyped, UiLook.Current.Text)
+        : base(capi, bounds, null, UiLook.Current.Text)
     {
         this.onDone = onDone;
+        this.onTyped = onTyped;
         known = value;
     }
 
@@ -227,7 +327,9 @@ public sealed class UiTextInput : GuiElementTextInput
         using var unseen = new ImageSurface(Format.Argb32, (int)(Bounds.drawX + Bounds.OuterWidth) + 8, (int)(Bounds.drawY + Bounds.OuterHeight) + 8);
         using var context = genContext(unseen);
         base.ComposeTextElements(context, unseen);
+        using (var glow = UiLook.Current.PaintFocus(highlightBounds.OuterWidth, highlightBounds.OuterHeight)) generateTexture(glow, ref highlightTexture);
         if (GetText() != known) SetValue(known);
+        OnTextChanged = onTyped; // Not earlier, because the first text was not typed.
     }
 
     public override void OnFocusLost()
@@ -248,11 +350,26 @@ public sealed class UiTextInput : GuiElementTextInput
     }
 }
 
+/// <summary>A field for a longer text. It grows with its text, so it belongs into a part that scrolls, see UiWindow.ScrollText.</summary>
+public sealed class UiTextArea(ICoreClientAPI capi, ElementBounds bounds, string value, Action<string> onTyped) : GuiElementTextArea(capi, bounds, null, UiLook.Current.Text)
+{
+    public override void ComposeTextElements(Context ctx, ImageSurface surface)
+    {
+        using (var unseen = new ImageSurface(Format.Argb32, 1, 1))
+        using (var context = genContext(unseen)) base.ComposeTextElements(context, unseen);
+        SetValue(value, setCaretPosToEnd: false);
+        OnTextChanged = onTyped; // Not earlier, because the first text was not typed.
+    }
+}
+
 public sealed class UiScrollbar(ICoreClientAPI capi, Action<float> onMoved, ElementBounds bounds) : GuiElementScrollbar(capi, onMoved, bounds)
 {
     public const double Width = 12;
 
     private LoadedTexture groove = new(capi);
+
+    /// <summary>Where the mouse wheel moves this bar. Needed if a window has more than one of them.</summary>
+    public ElementBounds? WheelArea { get; init; }
 
     // Without anything to scroll there is no bar either.
     private bool CanScroll => totalHeight > visibleHeight + 1;
@@ -267,6 +384,12 @@ public sealed class UiScrollbar(ICoreClientAPI capi, Action<float> onMoved, Elem
             generateTexture(image, ref groove);
         }
         RecomposeHandle();
+    }
+
+    public override void OnMouseWheel(ICoreClientAPI api, MouseWheelEventArgs args)
+    {
+        int x = api.Input.MouseX, y = api.Input.MouseY;
+        if (WheelArea == null || WheelArea.PointInside(x, y) || Bounds.PointInside(x, y)) base.OnMouseWheel(api, args);
     }
 
     public override void RecomposeHandle()

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Vintagestory.API.Client;
+using Vintagestory.API.Common;
 using Vintagestory.API.Config;
 
 namespace TrksCore.Internal.Ui;
@@ -73,12 +74,33 @@ public sealed class UiPage
     public UiChoice Choice(double x, double y, double width, IReadOnlyList<string> values, string value, Action<string> onChanged, string? key = null)
         => Add(new UiChoice(capi, At(x, y, width, 30), values, value, onChanged), key, true);
 
+    public UiSlider Slider(double x, double y, double width, int value, int min, int max, string unit, Action<int> onChanged, string? key = null)
+        => Add(new UiSlider(capi, At(x, y, width, 20), value, min, max, unit, onChanged), key, true);
+
+    /// <param name="names">What the player reads for each value.</param>
+    public UiDropDown DropDown(double x, double y, double width, string[] values, string[] names, string value, Action<string> onChanged, string? key = null)
+        => Add(new UiDropDown(capi, At(x, y, width, 30), values, names, Math.Max(0, Array.IndexOf(values, value)), onChanged), key, true);
+
+    /// <summary>The bar for a list that draws its own lines, such as a RowList. Tell it the heights with SetHeights.</summary>
+    /// <param name="wheelArea">The list, if the window has more than one bar.</param>
+    public UiScrollbar Scrollbar(double x, double y, double height, Action<float> onMoved, string key, ElementBounds? wheelArea = null)
+        => Add(new UiScrollbar(capi, onMoved, At(x, y, UiScrollbar.Width, height)) { WheelArea = wheelArea }, key, true);
+
+    /// <summary>The slots of an inventory. The window has to call OnGuiClosed of it when it closes.</summary>
+    public GuiElementItemSlotGrid Slots(double x, double y, IInventory inventory, int columns, int rows, Action<object> sendPacket, string key)
+    {
+        double size = GuiElementPassiveItemSlot.unscaledSlotSize + GuiElementItemSlotGridBase.unscaledSlotPadding;
+        return Add(new GuiElementItemSlotGrid(capi, inventory, sendPacket, columns, null, At(x, y, columns * size, rows * size)), key, true);
+    }
+
     /// <param name="onDone">Gets the text after Enter or a click somewhere else.</param>
     /// <param name="onTyped">Gets it after each letter.</param>
-    public UiTextInput Input(double x, double y, double width, string value, Action<string>? onDone = null, Action<string>? onTyped = null, string? key = null)
+    public UiTextInput Input(double x, double y, double width, string value, Action<string>? onDone = null, Action<string>? onTyped = null, string? key = null, string? placeholder = null)
     {
         Inset(x, y, width, 30);
-        return Add(new UiTextInput(capi, At(x + 7, y + 1, width - 14, 28), value, onDone, onTyped), key, true);
+        var input = Add(new UiTextInput(capi, At(x + 7, y + 1, width - 14, 28), value, onDone, onTyped), key, true);
+        if (placeholder != null) input.SetPlaceHolderText(placeholder);
+        return input;
     }
 
     /// <summary>A small explanation that appears under the mouse pointer.</summary>

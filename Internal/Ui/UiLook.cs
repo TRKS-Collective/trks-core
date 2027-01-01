@@ -88,6 +88,16 @@ public abstract class UiLook
         context.Fill();
     }
 
+    /// <summary>What lies over the field that the player types in.</summary>
+    public ImageSurface PaintFocus(double width, double height)
+    {
+        var image = new ImageSurface(Format.Argb32, Math.Max(1, (int)width), Math.Max(1, (int)height));
+        using var context = new Context(image);
+        context.SetSourceRGBA(AccentColor[0], AccentColor[1], AccentColor[2], 0.13);
+        context.Paint();
+        return image;
+    }
+
     /// <summary>A thin line between two parts of a page.</summary>
     public virtual void DrawLine(Context context, double x, double y, double width)
     {

@@ -26,7 +26,10 @@ public class SampleWindow(ICoreClientAPI capi) : UiWindow(capi)
 - Open it with `TryOpen()`. Call `Rebuild()` when it needs other parts, and `Rebuild(toTop: true)` when it shows something else.
 - If only a value changed, give the part a key and change it with `Page.Get<UiSwitch>(key)`. That does not interrupt a player who is typing.
 - `Scroll` makes a part that scrolls. Everything inside is built the same way.
-- Long lists with thousands of lines are a `RowList`, added with `page.Add(new RowList(capi, page.At(x, y, w, h), OnSelected), isInteractive: true)`.
+- Long lists with thousands of lines are a `RowList`, added with `page.Add(new RowList(capi, page.At(x, y, w, h), OnSelected), "list", isInteractive: true)` and a `page.Scrollbar` beside it. Set its heights in `OnBuilt`.
+- `OnBuilt` runs when all parts are ready. `Focus(key)` puts the cursor into a field there.
+- `ScrollText` is a field for a longer text, `ShowMessage` shows a short answer in green or red.
+- `PlaceOf` decides where the window appears, if it should not be in the middle.
 - One `Primary` button per window is enough, so players see at once what to do.
 
 ## The shared window
@@ -36,6 +39,8 @@ Our mods do not need a key for each window. A button in the shared TRKS window i
 ```csharp
 TrksWindow.AddButton(api, Mod.Info.ModID, () => Texts.Local("notes-title"), () => Texts.Local("notes-about"), () => notes.TryOpen());
 ```
+
+A function as last argument hides the button while it returns false, for example if the server has switched that part off.
 
 Settings appear there by themselves after `ModCommands.UseSettings`. The heading of a section is its name in the file, or the text `section-{name}` if the mod has one.
 

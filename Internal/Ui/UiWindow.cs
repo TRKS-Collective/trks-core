@@ -17,6 +17,7 @@ public abstract class UiWindow(ICoreClientAPI capi) : GuiDialog(capi)
     private readonly Dictionary<string, GuiElement> parts = new();
     private GuiComposer? composer;
     private ScrollArea? scrollArea;
+    private readonly List<(UiTextArea Area, UiScrollbar Bar, float Visible)> textAreas = new();
     private float scrolled; // in real pixels
 
     /// <summary>A name that no other window has. The game remembers the place of the window under it.</summary>
@@ -36,6 +37,14 @@ public abstract class UiWindow(ICoreClientAPI capi) : GuiDialog(capi)
     protected UiPage? Page { get; private set; }
 
     protected abstract void Build(UiPage page);
+
+    /// <summary>Runs after Build, when all parts are ready. For heights of lists and for the field that gets the cursor.</summary>
+    protected virtual void OnBuilt(UiPage page)
+    {
+    }
+
+    /// <summary>Where the window is until the player moves it. In the middle of the screen unless this is overridden.</summary>
+    protected virtual ElementBounds PlaceOf(double width, double height) => ElementBounds.Fixed(0, 0, width, height).WithAlignment(EnumDialogArea.CenterMiddle);
 
     public override void OnGuiOpened()
     {
@@ -62,8 +71,8 @@ public abstract class UiWindow(ICoreClientAPI capi) : GuiDialog(capi)
         SingleComposer?.Dispose();
         parts.Clear();
         scrollArea = null;
-        var window = ElementBounds.Fixed(0, 0, outerWidth, outerHeight).WithAlignment(EnumDialogArea.CenterMiddle);
-        composer = capi.Gui.CreateCompo(WindowId, window);
+        textAreas.Clear();
+        composer = capi.Gui.CreateCompo(WindowId, PlaceOf(outerWidth, outerHeight));
         composer.AddStaticElement(new UiDrawing(capi, ElementBounds.Fixed(0, 0, outerWidth, outerHeight), (context, _, _, w, h) => look.DrawWindow(context, capi, w, h, GuiElement.scaled(look.TitleHeight))));
         composer.AddInteractiveElement(new UiTitleBar(capi, Title, composer, () => TryClose(), ElementBounds.Fixed(8, barY, outerWidth - 16, barHeight)));
 
@@ -73,8 +82,16 @@ public abstract class UiWindow(ICoreClientAPI capi) : GuiDialog(capi)
             else composer.AddStaticElement(element, key);
         });
         Build(Page);
+        GuiElementItemSlotGridBase.UpdateLastSlotGridFlag(composer); // The game does this when it adds slots itself.
         SingleComposer = composer.Compose(focusFirstElement: false);
 
+        RestoreScroll(before);
+        foreach (var (area, bar, visible) in textAreas) bar.SetHeights(visible, HeightOf(area));
+        OnBuilt(Page);
+    }
+
+    private void RestoreScroll(float before)
+    {
         if (scrollArea == null) return;
         float visible = (float)scrollArea.Visible.InnerHeight, total = (float)scrollArea.Content.Bounds.OuterHeight;
         scrollArea.Bar.SetHeights(visible, total);
@@ -87,6 +104,53 @@ public abstract class UiWindow(ICoreClientAPI capi) : GuiDialog(capi)
     {
         foreach (var input in parts.Values.OfType<UiTextInput>().ToList()) input.Finish();
     }
+
+    /// <summary>Puts the cursor into a field.</summary>
+    protected void Focus(string key)
+    {
+        if (Page?.Get<GuiElement>(key) is { } part) SingleComposer.FocusElement(part.TabIndex);
+    }
+
+    /// <summary>Shows a short message in a changing text of the page, red if something went wrong.</summary>
+    protected void ShowMessage(string text, bool isError, string key)
+    {
+        if (Page?.Get<GuiElementDynamicText>(key) is not { } line) return;
+        line.Font.Color = isError ? GuiStyle.ErrorTextColor : GuiStyle.SuccessTextColor;
+        line.SetNewText(text, forceRedraw: true);
+    }
+
+    /// <summary>A field for a longer text that scrolls along while the player writes.</summary>
+    protected UiTextArea ScrollText(UiPage page, double x, double y, double width, double height, string value, Action<string> onTyped, string key)
+    {
+        double inner = width - UiScrollbar.Width - 6;
+        page.Inset(x, y, inner, height);
+        var visible = page.At(x + 5, y + 4, inner - 10, height - 8);
+        UiScrollbar? bar = null;
+        UiTextArea? area = null;
+        area = new UiTextArea(capi, ElementBounds.Fixed(0, 0, inner - 10, height - 8), value, text =>
+        {
+            bar!.SetNewTotalHeight(HeightOf(area!));
+            onTyped(text);
+        });
+        parts[key] = area;
+        composer!.BeginClip(visible).AddInteractiveElement(area, key).EndClip();
+
+        bar = page.Scrollbar(x + width - UiScrollbar.Width, y, height, offset =>
+        {
+            area.Bounds.fixedY = -offset / RuntimeEnv.GUIScale;
+            area.Bounds.CalcWorldBounds();
+        }, key + "-bar", visible);
+        area.OnCursorMoved = (left, top) =>
+        {
+            bar.EnsureVisible(left, top);
+            bar.EnsureVisible(left, top + area.Font.GetFontExtents().Height + GuiElement.scaled(12));
+        };
+        textAreas.Add((area, bar, (float)GuiElement.scaled(height - 8)));
+        return area;
+    }
+
+    // The game makes the field itself higher than its text if the player has a larger interface.
+    private static float HeightOf(UiTextArea area) => (float)(area.GetLines().Count * area.Font.GetFontExtents().Height + GuiElement.scaled(12));
 
     /// <summary>A part of the page that scrolls. A window can have one of them. Call it last, its fields come after all others with the tab key.</summary>
     /// <param name="build">Fills it. It becomes as high as its lowest part.</param>
