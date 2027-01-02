@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Cairo;
 using Vintagestory.API.Client;
+using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 
 namespace TrksCore.Internal.Ui;
@@ -179,6 +180,25 @@ public sealed class UiRow(ICoreClientAPI capi, ElementBounds bounds, Action onPo
         base.Dispose();
         light?.Dispose();
         light = null;
+    }
+}
+
+/// <summary>The picture of an item or a block. It only shows it, nobody can take it.</summary>
+public sealed class UiItem(ICoreClientAPI capi, ElementBounds bounds, ItemStack stack) : GuiElement(capi, bounds)
+{
+    private readonly DummySlot slot = new(stack);
+
+    public override void ComposeElements(Context ctxStatic, ImageSurface surface) => Bounds.CalcWorldBounds();
+
+    public override void OnMouseDown(ICoreClientAPI api, MouseEvent mouse)
+    {
+    }
+
+    public override void RenderInteractiveElements(float deltaTime)
+    {
+        // In a long list most of them are out of sight.
+        if (InsideClipBounds is { } visible && (Bounds.renderY + Bounds.InnerHeight < visible.renderY || Bounds.renderY > visible.renderY + visible.InnerHeight)) return;
+        api.Render.RenderItemstackToGui(slot, Bounds.renderX + Bounds.InnerWidth / 2, Bounds.renderY + Bounds.InnerHeight / 2, 100, (float)(Bounds.InnerWidth * 0.55), ColorUtil.WhiteArgb, deltaTime, showStackSize: false);
     }
 }
 

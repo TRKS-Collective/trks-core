@@ -79,6 +79,8 @@ public static class CommandHelp
         return found;
     }
 
+    internal static ModCommands? Of(ICoreServerAPI api, string modId) => All(api).GetValueOrDefault(modId);
+
     // A long list of words needs spaces, or it does not fit into a line.
     private static string Arguments(string syntax) => syntax.Replace("|", " | ");
 

@@ -37,7 +37,7 @@ TRKS Core bringt selbst nichts Neues in die Welt. Installiere sie, wenn eine Mod
   <tr>
     <td width="50%" valign="top">
       <h3><img src="docs/icons/settings.svg" width="24" height="24" align="top" alt=""> Ein Ort für Einstellungen</h3>
-      <p>Ein Fenster für alle TRKS-Mods, mit <code>Keypad 0</code> oder <code>/trks</code>. Admins ändern dort alle Einstellungen, meist ohne Neustart.</p>
+      <p>Ein Fenster für alle TRKS-Mods, mit <code>Keypad 0</code> oder <code>/trks</code>. Admins ändern dort alle Einstellungen, meist ohne Neustart, und sehen, wer welchen Befehl benutzen darf. Die Items einer Mod stehen dort mit ihrem Namen für Befehle.</p>
     </td>
     <td width="50%" valign="top">
       <h3><img src="docs/icons/integrate.svg" width="24" height="24" align="top" alt=""> Eine API für Mods</h3>

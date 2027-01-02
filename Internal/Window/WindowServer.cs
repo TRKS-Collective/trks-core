@@ -85,6 +85,7 @@ internal sealed class WindowServer
                 mod.Settings.AddRange(entry.File.Settings.Where(SettingValue.CanBeTyped).Select(setting => Describe(entry, setting, player.LanguageCode)));
             }
             DescribeMod(mod, player);
+            if (isAdmin) mod.Rights.AddRange(CommandRights.Find(api, info.Id, player).Select(entry => new WindowLine { Name = entry.Command, Syntax = entry.LongForm, Text = entry.Text, Who = WhoHas(entry.Privilege, player.LanguageCode), IsForAdmins = entry.IsForAdmins }));
             content.Mods.Add(mod);
         }
         return content;
@@ -111,7 +112,7 @@ internal sealed class WindowServer
             string key = $"choice-{setting.Path}-{word}";
             if (mod.Texts.Has(key)) return mod.Texts.In(language, key);
             if (!setting.IsPrivilege) return word;
-            return CoreText.Texts.Has("choice-privilege-" + word) ? CoreText.In(language, "choice-privilege-" + word) : CoreText.In(language, "choice-privilege", word);
+            return WhoHas(word, language);
         }
         string section = setting.Path.Contains('.') ? setting.Path[..setting.Path.LastIndexOf('.')] : "";
         return new WindowSetting
@@ -131,10 +132,15 @@ internal sealed class WindowServer
                 choices.Count > 0 || setting.Type == typeof(bool) ? "" : SettingValue.Allowed(api, language, setting)
             }.Where(part => part != "")),
             IsWaiting = isWaiting,
+            IsPrivilege = setting.IsPrivilege,
             Restart = isWaiting ? CoreText.In(language, "window-waiting", SettingValue.Raw(mod.File.Get(setting))) : setting.NeedsRestart ? CoreText.In(language, "window-restart") : "",
             Section = section == "" ? "" : mod.Texts.Has("section-" + section) ? mod.Texts.In(language, "section-" + section) : section
         };
     }
+
+    /// <summary>Who has a privilege, in words.</summary>
+    private static string WhoHas(string privilege, string language)
+        => CoreText.Texts.Has("choice-privilege-" + privilege) ? CoreText.In(language, "choice-privilege-" + privilege) : CoreText.In(language, "choice-privilege", privilege);
 
     // Answers are made for the chat, which reads tags.
     private static string Plain(string text) => text.Replace("&lt;", "<");

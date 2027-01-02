@@ -55,6 +55,9 @@ public class WindowMod
 
     /// <summary>The commands that this player may use.</summary>
     [ProtoMember(8)] public List<WindowLine> Commands { get; set; } = new();
+
+    /// <summary>All commands with all their parts and who may use them. Only admins get them.</summary>
+    [ProtoMember(9)] public List<WindowLine> Rights { get; set; } = new();
 }
 
 /// <summary>A name with an explanation.</summary>
@@ -71,6 +74,9 @@ public class WindowLine
 
     /// <summary>The code of a hotkey that belongs to it, or "". The window shows the key that the player has set.</summary>
     [ProtoMember(5)] public string Hotkey { get; set; } = "";
+
+    /// <summary>Who may use a command, in the list of rights.</summary>
+    [ProtoMember(6)] public string Who { get; set; } = "";
 }
 
 public enum WindowSettingKind
@@ -115,4 +121,7 @@ public class WindowSetting
 
     /// <summary>True if it was changed and only counts after a restart.</summary>
     [ProtoMember(13)] public bool IsWaiting { get; set; }
+
+    /// <summary>True if it decides who may use something.</summary>
+    [ProtoMember(14)] public bool IsPrivilege { get; set; }
 }

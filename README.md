@@ -37,7 +37,7 @@ TRKS Core adds nothing to the world by itself. Install it when a mod asks for it
   <tr>
     <td width="50%" valign="top">
       <h3><img src="docs/icons/settings.svg" width="24" height="24" align="top" alt=""> One place for settings</h3>
-      <p>One window for all TRKS mods, with <code>Keypad 0</code> or <code>/trks</code>. Admins change all settings there, and most changes need no restart.</p>
+      <p>One window for all TRKS mods, with <code>Keypad 0</code> or <code>/trks</code>. Admins change all settings there, mostly without a restart, and see who may use which command. The items of a mod are listed with their codes.</p>
     </td>
     <td width="50%" valign="top">
       <h3><img src="docs/icons/integrate.svg" width="24" height="24" align="top" alt=""> An API for mods</h3>

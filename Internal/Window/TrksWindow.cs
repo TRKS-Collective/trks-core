@@ -21,7 +21,7 @@ public sealed class TrksWindow : UiWindow
     private const double ExplanationHeight = 52, Space = 16, RowSpace = 12;
 
     // The pages of a mod. All others have the name of a group of settings.
-    private const string Start = "", OwnTab = "+", CommandsTab = "/", GeneralTab = "*";
+    private const string Start = "", OwnTab = "+", CommandsTab = "/", ItemsTab = "#", RightsTab = "!", GeneralTab = "*";
 
     private readonly Action<WindowChange> send;
     private WindowContent content = new();
@@ -121,7 +121,7 @@ public sealed class TrksWindow : UiWindow
 
     /// <summary>Everything that decides which parts the window has. Without the values.</summary>
     private static IEnumerable<object> Layout(WindowContent content)
-        => content.Mods.SelectMany(mod => mod.Settings.Select(setting => (object)(mod.Id, setting.Path, setting.Restart)).Prepend((mod.Id, mod.Name, mod.Version, mod.Update, mod.Commands.Count)));
+        => content.Mods.SelectMany(mod => mod.Settings.Select(setting => (object)(mod.Id, setting.Path, setting.Restart)).Prepend((mod.Id, mod.Name, mod.Version, mod.Update, mod.Commands.Count, string.Join('\n', mod.Rights.Select(line => line.Name + line.Who)))));
 
     protected override void Build(UiPage area)
     {
@@ -196,9 +196,11 @@ public sealed class TrksWindow : UiWindow
         var tabs = new List<(string, string)> { (Start, Text("window-tab-start")) };
         if (OwnSwitches(mod).Count > 0) tabs.Add((OwnTab, Text("window-own")));
         if (mod.Commands.Count > 0) tabs.Add((CommandsTab, Text("window-tab-commands")));
+        if (ItemsOf(mod).Count > 0) tabs.Add((ItemsTab, Text("window-tab-items")));
+        if (mod.Rights.Count > 0) tabs.Add((RightsTab, Text("window-tab-rights")));
         tabs.AddRange(mod.Settings.Select(setting => setting.Group).Distinct().Select(group => group == "" ? (GeneralTab, Text("window-settings")) : (group, group)));
         // Everything from here on is for admins, other players do not get it from the server.
-        string? firstGroup = mod.Settings.Count == 0 ? null : mod.Settings[0].Group == "" ? GeneralTab : mod.Settings[0].Group;
+        string? firstGroup = mod.Rights.Count > 0 ? RightsTab : mod.Settings.Count == 0 ? null : mod.Settings[0].Group == "" ? GeneralTab : mod.Settings[0].Group;
         if (!tabs.Exists(entry => entry.Item1 == tab)) tab = Start;
         top += area.Tabs(x, top, PageWidth, tabs, tab, ShowTab, firstGroup, Text("window-for-admins"));
 
@@ -207,6 +209,8 @@ public sealed class TrksWindow : UiWindow
             if (tab == Start) BuildStart(list, mod);
             else if (tab == OwnTab) BuildOwn(list, mod);
             else if (tab == CommandsTab) BuildCommands(list, mod);
+            else if (tab == ItemsTab) BuildItems(list, mod);
+            else if (tab == RightsTab) BuildRights(list, mod);
             else BuildSettings(list, mod, mod.Settings.Where(setting => setting.Group == (tab == GeneralTab ? "" : tab)));
         });
     }
@@ -276,6 +280,78 @@ public sealed class TrksWindow : UiWindow
         }
     }
 
+    /// <summary>What decides who may use something, to change right here, and below all commands with the players who may use them.</summary>
+    private void BuildRights(UiPage list, WindowMod mod)
+    {
+        double inner = list.Width - 2 * Space, y = 4;
+        var settings = mod.Settings.Where(setting => setting.IsPrivilege).ToList();
+        y += list.Muted(Space, y, inner, Text(settings.Count > 0 ? "window-rights-about" : "window-rights-about-fixed")) + RowSpace;
+        foreach (var setting in settings)
+        {
+            list.Divider(Space, y, inner);
+            y += BuildSetting(list, y, mod, setting, setting.Section);
+        }
+
+        bool? isAdminPart = null;
+        foreach (var command in mod.Rights)
+        {
+            list.Divider(Space, y, inner);
+            y += RowSpace;
+            if (command.IsForAdmins != isAdminPart)
+            {
+                isAdminPart = command.IsForAdmins;
+                y += list.Text(Space, y, inner, Text(command.IsForAdmins ? "window-admin-commands" : "window-all-commands"), UiLook.Current.Heading) + RowSpace;
+            }
+            const double whoWidth = 150;
+            list.Text(list.Width - Space - whoWidth, y + 1, whoWidth, command.Who, UiLook.Current.Muted.WithColor(UiLook.Current.AccentColor), EnumTextOrientation.Right);
+            y += list.Text(Space, y, inner - whoWidth - Space, command.Name, UiLook.Current.Name) + 2;
+            if (command.Text != "") y += list.Text(Space, y, inner - whoWidth - Space, command.Text, UiLook.Current.Muted.WithColor(UiLook.Current.TextColor)) + 2;
+            if (command.Syntax != "") y += list.Muted(Space, y, inner, Text("window-long-form", command.Syntax));
+            y += RowSpace;
+        }
+    }
+
+    /// <summary>A block or an item with the code that commands such as /giveitem and the files of the game need.</summary>
+    private sealed record ModItem(ItemStack Stack, string Name, string Code);
+
+    private readonly Dictionary<string, List<ModItem>> items = new();
+
+    /// <summary>Everything of the mod that is in the creative inventory. It is the same as long as the game runs.</summary>
+    private List<ModItem> ItemsOf(WindowMod mod)
+    {
+        if (items.TryGetValue(mod.Id, out var found)) return found;
+        found = capi.World.Collectibles
+            .Where(thing => thing.Code?.Domain == mod.Id && !thing.IsMissing && (thing.CreativeInventoryTabs?.Length > 0 || thing.CreativeInventoryStacks?.Length > 0))
+            .Select(thing =>
+            {
+                var stack = thing.CreativeInventoryStacks?.FirstOrDefault()?.Stacks?.FirstOrDefault()?.ResolvedItemstack ?? new ItemStack(thing);
+                return new ModItem(stack, stack.GetName(), thing.Code.ToString());
+            })
+            .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(item => item.Code, StringComparer.Ordinal)
+            .ToList();
+        return items[mod.Id] = found;
+    }
+
+    private void BuildItems(UiPage list, WindowMod mod)
+    {
+        const double icon = 40, copy = 110, height = 54;
+        double inner = list.Width - 2 * Space, left = Space + icon + 12, y = 4 + list.Muted(Space, 4, inner, Text("window-items-about")) + RowSpace;
+        foreach (var item in ItemsOf(mod))
+        {
+            list.Divider(Space, y, inner);
+            list.Add(new UiItem(capi, list.At(Space, y + (height - icon) / 2, icon, icon), item.Stack), isInteractive: true);
+            double width = list.Width - left - copy - 2 * Space;
+            list.Text(left, y + 8, width, item.Name, UiLook.Current.Name);
+            list.Muted(left, y + 29, width, item.Code);
+            list.Button(list.Width - Space - copy, y + height / 2 - 16, copy, Text("window-copy"), () =>
+            {
+                Copy(item.Code);
+                Explain(Text("window-copied", item.Code));
+            });
+            y += height;
+        }
+    }
+
     private void BuildSettings(UiPage list, WindowMod mod, IEnumerable<WindowSetting> settings)
     {
         double inner = list.Width - 2 * Space, y = 4 + list.Muted(Space, 4, inner, Text("window-admins")) + RowSpace;
@@ -309,13 +385,15 @@ public sealed class TrksWindow : UiWindow
     }
 
     /// <summary>A short name with the explanation below, and on the right what the admin changes. More about it is in the field at the bottom.</summary>
+    /// <param name="section">The part of the mod it belongs to, if the names alone do not say it.</param>
     /// <returns>The height of the row.</returns>
-    private double BuildSetting(UiPage list, double y, WindowMod mod, WindowSetting setting)
+    private double BuildSetting(UiPage list, double y, WindowMod mod, WindowSetting setting, string section = "")
     {
         double control = setting.Kind switch { WindowSettingKind.Switch => UiSwitch.Width, WindowSettingKind.Number => 175, _ => 180 };
         double textWidth = list.Width - control - 3 * Space;
         var look = UiLook.Current;
         string name = setting.Name == "" ? setting.Text : setting.Name, explanation = setting.Name == "" ? "" : setting.Text;
+        if (section != "" && setting.Name != "") name = $"{section}: {name}";
         var nameFont = setting.Name == "" ? look.Text : look.Name;
         double nameHeight = list.HeightOf(name, nameFont, textWidth) + (explanation == "" ? 0 : 2), textHeight = nameHeight + (explanation == "" ? 0 : list.HeightOf(explanation, look.Muted, textWidth));
         if (setting.IsWaiting) textHeight += 2 + list.HeightOf(setting.Restart, look.Muted, textWidth);
@@ -351,7 +429,7 @@ public sealed class TrksWindow : UiWindow
     private void ShowAnswer()
     {
         if (answer != "") ShowMessage(answer, isError, "explanation");
-        else Explain(Text(Selected == null ? "window-point-overview" : tab is Start or OwnTab or CommandsTab ? "window-point" : "window-point-setting"));
+        else Explain(Text(Selected == null ? "window-point-overview" : tab is Start or OwnTab or CommandsTab or ItemsTab ? "window-point" : "window-point-setting"));
     }
 
     private void ShowText(string text, double[] color)
@@ -367,9 +445,11 @@ public sealed class TrksWindow : UiWindow
         button.Open();
     }
 
-    // The newer way does not exist in all versions of the game that Core supports.
+    // The newer ways do not exist in all versions of the game that Core supports.
 #pragma warning disable CS0618
     private void OpenLink(string address) => capi.Gui.OpenLink(address);
+
+    private void Copy(string text) => capi.Forms.SetClipboardText(text);
 #pragma warning restore CS0618
 
     // All names start the same, and the list is narrow.
