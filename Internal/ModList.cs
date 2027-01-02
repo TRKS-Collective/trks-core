@@ -64,6 +64,10 @@ public class ModList
     /// <summary>The newest version of every TRKS mod that the check has found, whether it is installed or not, and whether it is an update or not.</summary>
     public static List<AvailableUpdate> FindPublished(ICoreServerAPI api) => SharedList(api).Where(mod => mod[NewestVersion] != "").Select(ToUpdate).ToList();
 
+    /// <summary>The TRKS mods on this server.</summary>
+    public static List<(string Id, string Name, string Version)> FindInstalled(ICoreServerAPI api)
+        => SharedList(api).Where(IsInstalled).Select(mod => (mod[ModId], mod[Name], mod[InstalledVersion])).ToList();
+
     private static AvailableUpdate ToUpdate(string[] mod) => new()
     {
         ModId = mod[ModId],
@@ -85,6 +89,7 @@ public class ModList
             string[]? mod = mods.Find(entry => entry[ModId] == published.ModId);
             if (mod == null)
             {
+                if (IsPartOfAnother(published.ModId)) continue;
                 mod = new[] { published.ModId, published.Name, "", "", "", "", "", "" };
                 mods.Add(mod);
             }
@@ -161,6 +166,11 @@ public class ModList
     // The game drops a space that stands alone between two tags, so spaces are always inside of one.
     private static string Links(string gitHub, string modDb)
         => (gitHub == "" ? "" : Link(gitHub, "GitHub")) + (modDb == "" ? "" : Link(modDb, "ModDB"));
+
+    // TRKS Stacks moved into Essentials 0.8.0, so nobody who has that needs to hear about it.
+    private bool IsPartOfAnother(string modId)
+        => modId == "trksstacks" && mods.Find(mod => mod[ModId] == "trksessentials") is { } essentials && IsInstalled(essentials)
+            && !GameVersion.IsNewerVersionThan("0.8.0", essentials[InstalledVersion]);
 
     private static bool IsInstalled(string[] mod) => mod[InstalledVersion] != "";
 

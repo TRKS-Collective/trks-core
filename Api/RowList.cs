@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Cairo;
+using TrksCore.Internal.Ui;
 using Vintagestory.API.Client;
 
 namespace TrksCore.Api;
@@ -15,8 +16,6 @@ public sealed record ListRow(object Value, string Label, string Hint);
 public class RowList : GuiElement
 {
     public const int RowHeight = 28;
-
-    private static readonly double[] HintColor = { 0.62, 0.65, 0.72, 1 };
 
     private readonly Action onSelected;
     private readonly Dictionary<ListRow, LoadedTexture> texts = new();
@@ -146,23 +145,34 @@ public class RowList : GuiElement
         using var image = new ImageSurface(Format.Argb32, width, height);
         using var context = genContext(image);
 
-        var hintFont = CairoFont.WhiteDetailText();
-        hintFont.Color = HintColor;
+        // The name is what the player looks for. The hint only gets what is left, and at least a third if both are long.
+        double space = width - scaled(20), gap = scaled(14);
+        var hintFont = CairoFont.WhiteDetailText().WithColor(UiLook.Current.MutedColor);
         hintFont.SetupContext(context);
-        double hintWidth = context.TextExtents(row.Hint).XAdvance;
-        context.MoveTo(width - hintWidth - scaled(10), Baseline(context, height));
-        context.ShowText(row.Hint);
+        double hintWidth = row.Hint.Length == 0 ? 0 : context.TextExtents(row.Hint).XAdvance + gap;
 
-        CairoFont.WhiteSmallText().SetupContext(context);
-        double labelWidth = width - hintWidth - scaled(30);
-        string label = row.Label;
-        while (label.Length > 1 && context.TextExtents(label).XAdvance > labelWidth) label = label[..^2].TrimEnd() + "…";
+        CairoFont.WhiteSmallText().WithColor(UiLook.Current.TextColor).SetupContext(context);
+        string label = Shorten(context, row.Label, space - Math.Min(hintWidth, space / 3));
         context.MoveTo(scaled(10), Baseline(context, height));
         context.ShowText(label);
+        double left = space - context.TextExtents(label).XAdvance - gap;
+
+        hintFont.SetupContext(context);
+        string hint = Shorten(context, row.Hint, left);
+        context.MoveTo(width - scaled(10) - context.TextExtents(hint).XAdvance, Baseline(context, height));
+        context.ShowText(hint);
 
         var texture = new LoadedTexture(api);
         generateTexture(image, ref texture);
         return texture;
+    }
+
+    private static string Shorten(Context context, string text, double width)
+    {
+        if (context.TextExtents(text).XAdvance <= width) return text;
+        int length = text.Length - 1;
+        while (length > 0 && context.TextExtents(text[..length].TrimEnd() + "…").XAdvance > width) length--;
+        return text[..length].TrimEnd() + "…";
     }
 
     private static double Baseline(Context context, int height) => (height + context.FontExtents.Ascent - context.FontExtents.Descent) / 2;

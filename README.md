@@ -37,7 +37,7 @@ TRKS Core adds nothing to the world by itself. Install it when a mod asks for it
   <tr>
     <td width="50%" valign="top">
       <h3><img src="docs/icons/settings.svg" width="24" height="24" align="top" alt=""> One place for settings</h3>
-      <p>Messages and updates are set once for all TRKS mods, and most changes need no restart.</p>
+      <p>One window for all TRKS mods, with <code>Keypad 0</code> or <code>/trks</code>. Admins change all settings there, mostly without a restart, and see who may use which command. The items of a mod are listed with their codes.</p>
     </td>
     <td width="50%" valign="top">
       <h3><img src="docs/icons/integrate.svg" width="24" height="24" align="top" alt=""> An API for mods</h3>
@@ -63,6 +63,7 @@ TRKS mods from before TRKS Core keep running next to it.
 
 | Command | Who | What it does |
 |---|---|---|
+| `/trks` | Everybody | Opens the window with all TRKS mods, for admins also with their settings. Needs TRKS Core in your own game. |
 | `/op-trks` | Admins | Lists the admin commands of all TRKS mods. |
 | `/op-trks updates {on\|off}` | Admins | Switches the search for updates for all TRKS mods. |
 | `/op-trks {mod} {setting} {value}` | Admins | Changes a setting of a mod, for example `/op-trks essentials MaxHomes 3`. Without a setting it lists all of them. |

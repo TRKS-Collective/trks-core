@@ -67,6 +67,8 @@ int radius = settings.Current.Radius;
 - `Changed` runs after a reload or a command with the settings whose new values count now.
 - `Reloaded` runs after every reload with the changed settings, and can add a line to the answer.
 - Add a text `setting-{name}` for each value, with the section in front, as in `setting-Homes.MaxHomes`. It explains the setting to admins.
+- The TRKS window shows more if you add it. All of it is optional: `name-{name}` is a short name above the explanation, `about-{name}` another explanation than in the chat, `unit-{name}` is the unit next to a number, `choice-{name}-{value}` is what admins read for one of the words, and `[SettingGroup("rules")]` puts a setting or a whole section on a page of its own with the title `group-rules`.
+- The page of your mod starts with the text `about`, followed by the hints `tip-1` and `tip-1-text`, `tip-2` and `tip-2-text` and so on. With `tip-1-key`, the code of a hotkey, the window draws the key that the player has set for it in front of the text.
 - After `ModCommands.UseSettings` admins change numbers, words and switches with `/op-trks {name} {setting} {value}`. Lists only change in the file.
 - `[SettingRange(min, max)]`, `[SettingChoices("a", "b")]` and `[SettingPrivilege]` say which values that command accepts. Values in the file are not checked, so your code should still handle odd ones.
 
@@ -89,6 +91,7 @@ commands.UseSettings(settings);         // "/op-trks mymod Radius 12" and "/op-t
 - Take your mod id as the main command. Names with `trks-` belong to the TRKS mods.
 - `/mymod` and `/help mymod` list all commands the player may use. For that they need these texts: `help-description`, and `help-{short name}` and `syntax-{short name}` for each command. `syntax-` holds the arguments, such as `{name}`, and can be empty.
 - `AddAdmin(area, words)` adds `/op-trks {area}`, with the texts `help-op-{area}` and `syntax-op-{area}`. It returns `null` if the command is not available.
+- `AddAdminHelp(area, name)` also lists one part of such a command in `/help {mod}`, with the texts `help-op-{area}-{name}` and `syntax-op-{area}-{name}`.
 - Players read in the chat when an admin changes a setting this way, see [ChangeMessage](#messages-about-changes-changemessage). `UseSettings(settings, tellPlayers: false)` leaves that out.
 - The last argument of `Add` can offer words for the completion with `Tab`, which needs TRKS Essentials.
 
